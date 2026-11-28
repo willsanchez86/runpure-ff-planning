@@ -13,7 +13,7 @@
 --   1. Stop the scheduler and every job (ALTER TABLE commits implicitly; a run mid-way would fail).
 --   2. Take a backup (mysqldump of the schema). Steps 4 and 12 delete data: roster rows for unknown
 --      players, and the dropped columns.
---   3. Apply sql/0014_job_run_outcome.sql first (its header holds a pre-check).
+--   3. Includes backend sql/0014 as step 0; skip that step's ALTER if 0014 was already applied (it is harmless to re-run).
 --   4. Deploy the backend code that matches this schema in the same window (implementation plan step 4):
 --      the old column maps fail against the new tables.
 --   5. Run in a UTC session: SET time_zone = '+00:00';
@@ -26,6 +26,13 @@ CREATE TEMPORARY TABLE migration_log (
   step VARCHAR(160) NOT NULL,
   n BIGINT NULL
 );
+
+-- 0. job_run.outcome keeps only running, ok and failed (no run lock; ADR-0006). Same as backend sql/0014.
+--    Stops here with an error, changing nothing, if a job_run row holds another value; the pre-check below shows them.
+SELECT id, started_at, outcome FROM job_run WHERE outcome NOT IN ('running','ok','failed');
+ALTER TABLE job_run
+  MODIFY COLUMN outcome ENUM('running','ok','failed') NOT NULL DEFAULT 'running',
+  MODIFY COLUMN kind ENUM('ingest','backfill','reconcile') NOT NULL;  -- reconcile: the quarterly reconciliation run (ADR-0028)
 
 -- 1. source: one row per ID provider (D4). source_code is the key.
 CREATE TABLE source (

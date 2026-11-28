@@ -3,6 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-11-23 and 2026-11-25 · recorded 2026-11-25
 **Revised:** 2026-11-27, in place, at the owner's direction (not finalized): rewritten to stand on its own, without references to the review's numbering; the decision is unchanged.
+**Implementation started:** 2026-11-27 (added by Claude on 2026-11-27 under the owner's standing authorization of 2026-11-17, gating the backend pull request from branch schema-review-build, which first implements this decision)
 **Deciders:** William Sanchez
 
 ## Context
