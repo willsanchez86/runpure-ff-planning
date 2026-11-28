@@ -3,6 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-11-27 · recorded 2026-11-27
 **Revised:** 2026-11-27, in place, at the owner's direction (not finalized): the first version (2026-11-25) moved these columns into a separate `play_participant` table with one row per player per role; replaced by keeping the columns, after the load method became upsert and MySQL's index limit was found.
+**Implementation started:** 2026-11-27 (added by Claude on 2026-11-27 under the owner's standing authorization of 2026-11-17, gating the backend pull request from branch schema-review-build, which first implements this decision)
 **Deciders:** William Sanchez
 
 ## Context
