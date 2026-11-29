@@ -110,7 +110,8 @@ No `innerHTML` rendering, no manual focus/caret preservation (React reconciliati
 
 | Route | Screen | Notes |
 |---|---|---|
-| `/` | redirect → `/players` | |
+| `/` | redirect → `/players` | A `redirects()` entry in `next.config.ts` (temporary, 307), answered before any page renders (owner, 2026-11-29) |
+| Any unknown URL | Not-found page (HTTP 404) | `app/not-found.tsx`, following the common 404 pattern (owner, 2026-11-29): inside the normal app shell (nav + top bar, behind the same sign-in guard), heading "Page not found", "If you typed the address, check it's correct. If you followed a link, the page may have moved.", and links to Players and NFL scores and schedule |
 | `/players` | Player list (+ card, compare, columns overlays) | `?team=XXX` applies the team filter (the NFL screen links here) |
 | `/nfl` | Scores and schedule | |
 | `/sign-in` | Sign-in | The only route that renders signed out |
@@ -126,6 +127,7 @@ No `innerHTML` rendering, no manual focus/caret preservation (React reconciliati
 | Little/no data | Rookie, injured, off-season | "Gaps, not zeros" formatting helpers (§11) |
 | Stale | Data older than 24 h in season | Freshness note + banner, driven by the contract's freshness field (§7) |
 | Error | API unreachable or GraphQL errors | Error panel with what failed + retry; never an empty table (§6.5) |
+| Crash | A screen throws while rendering | `app/(app)/error.tsx` inside the shell (Try again + Go to Players); `app/global-error.tsx` if the root layout itself fails (owner, 2026-11-29) |
 
 ## 3. Where the code lives
 
@@ -261,7 +263,8 @@ Ported from the prototype's shell, as components:
 
 - **Left nav:** brand block; Browse → Players, NFL; "Coming later" → Lineup, Trades, Weekly review, Leagues (renamed with the 2026-11-18 PRD restructure; the built nav's labels follow in the next frontend change) as non-clickable, `aria-disabled` items with a "soon" tag (no dead ends); the dashed league-picker placeholder ("No leagues connected"). Collapses to a horizontal bar ≤980 px.
 - **Top bar:** freshness note (from `dataFreshness`; amber + banner when stale), account chip + menu.
-- **Overlay manager:** one scrim overlay at a time (card / compare / columns); `role="dialog"`, `aria-modal`, ESC closes, scrim-click closes, focus is trapped and returned. Non-scrim popovers (account menu, dropdowns) close on outside click/ESC.
+- **Overlay manager:** one scrim overlay at a time (card / compare / columns), built on the browser's native modal `<dialog>` ([ADR-0030](../design/decisions/ADR-0030-build-frontend-overlays-on-the-native-dialog-and-popover.md)): the browser traps and returns focus, makes the page behind inert and closes on ESC; a scrim (backdrop) click closes it; CSS stops the page behind from scrolling. Non-scrim popovers (account menu, dropdowns, the WOPR info tip) use the native `popover` attribute with CSS anchor positioning, so the browser closes them on outside click/ESC. No `document` listeners, DOM queries or `body.style` writes.
+- **Explanation tips** (`components/overlay/Tip`, owner 2026-11-29): every explanation in the app uses one pattern; nothing is explained on hover only (no `title` tooltips). The trigger is a button, so it works by mouse, keyboard and touch: hover or keyboard focus shows a CSS-only preview, and a click or tap opens the explanation as a native popover (ADR-0030) that closes on Escape, a second click or a click elsewhere. A tip inside a clickable row or a sortable header never triggers the row or the sort. Later-phase controls (watchlist, add, the "soon" items) are tips marked `aria-disabled`: they explain themselves and do nothing else. `InfoTip` is the circled "i" form, used only where the owner chooses: today, the game log's WOPR header (owner, 2026-11-29). Column headers carry no explanation otherwise.
 - **Tooltip system:** single tooltip root, shows on hover **and focus**, ESC-dismissable (WCAG 1.4.13), `aria-live` where the prototype uses it (match count).
 - The Preview-state switcher is not shipped (P8).
 
@@ -287,7 +290,7 @@ Ported from the prototype's shell, as components:
 | Layer | Tool | Must cover |
 |---|---|---|
 | Unit | Vitest | Scoring goldens (§11); settings sanitizer (§8); gql error unwrapping incl. errors-in-200 (§6.1); format helpers (gaps, `14.2 · 11 GP`) |
-| Component | Vitest + React Testing Library | Table sort/filter/tie-break and column swaps (sibling specs); overlay focus trap + ESC; auth guard states |
+| Component | Vitest + React Testing Library | Table sort/filter/tie-break and column swaps (sibling specs); overlay dialog ESC/backdrop close and popover wiring; auth guard states |
 | E2E | Playwright (deferred, P7) | Smoke of the three screens against the real API, pre-deploy, tied into the MTDP |
 
 CI gates are §4's workflows; `verify` and `security-baseline` are required checks. No deploy pipeline is defined here — hosting is a deployment-phase decision (decision log, open item 4), and the MTDP is written before the first hosted deploy.

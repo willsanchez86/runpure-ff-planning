@@ -1,6 +1,6 @@
 # Architecture Decision Log — Runpure FF
 
-**Owner / decider:** you · **Last updated:** 2026-11-27
+**Owner / decider:** you · **Last updated:** 2026-11-29 (ADR-0030: frontend overlays on the native dialog and popover)
 Index of the project's architecture decisions. Each decided item is a full ADR in `design/decisions/`, written with the template in [`governance/templates.md`](../governance/templates.md). This log contains only what you have explicitly decided, plus the open decisions you listed. Claude does not add options, recommendations or outcomes here unless you decide them.
 
 **Renumbered 2026-11-08:** superseded ADRs were updated in place with the decisions that replaced them, the replacing ADRs were deleted, and the rest were renumbered. Old → new: ADR-0010 and ADR-0014 → ADR-0005; ADR-0016 → ADR-0008; ADR-0011 → ADR-0010; ADR-0012 → ADR-0011; ADR-0013 → ADR-0012; ADR-0015 → ADR-0013.
@@ -40,6 +40,7 @@ Index of the project's architecture decisions. Each decided item is a full ADR i
 | [ADR-0027](decisions/ADR-0027-keep-play-by-play-numbered-player-columns-with-a-foreign-key-on-each-player-column.md) | Keep play-by-play's numbered player columns, with a foreign key on each player column | Accepted (revised in place 2026-11-27: the first version's `play_participant` table replaced by keeping the columns) | 2026-11-27 |
 | [ADR-0028](decisions/ADR-0028-load-every-table-by-upsert-and-reconcile-removed-rows-quarterly.md) | Load every table by upsert, and remove rows nflverse has removed in a quarterly reconciliation | Accepted | 2026-11-27 |
 | [ADR-0029](decisions/ADR-0029-give-every-table-created-at-and-updated-at-columns-set-by-the-database.md) | Give every table created_at and updated_at columns set by the database | Accepted | 2026-11-27 |
+| [ADR-0030](decisions/ADR-0030-build-frontend-overlays-on-the-native-dialog-and-popover.md) | Build frontend overlays on the browser's native dialog and popover | Accepted | 2026-11-29 |
 
 ## Open
 
