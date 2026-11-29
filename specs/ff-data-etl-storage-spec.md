@@ -97,7 +97,7 @@ Also agreed (2026-11-06), not separate ADRs:
 | ID | Section | Decision |
 |---|---|---|
 | D1 | §1 | This spec lives with the ADRs, in the planning repo's `specs/` |
-| D2 | §4.1 | Seven datasets: weekly player stats, weekly team stats, schedules, players, season rosters, injuries and snap counts; plus play-by-play and depth charts from the 2026 season on (ADR-0013). Weekly rosters aren't loaded. Practice-squad players are left out unless they play. Kickers, team defenses and individual defensive players are included |
+| D2 | §4.1 | Seven datasets: weekly player stats, weekly team stats, schedules, players, season rosters, injuries and snap counts; plus play-by-play and depth charts from the 2026 season on (ADR-0013). Weekly rosters aren't loaded. Also loaded (owner, 2026-11-29): nflverse's roster-status dictionary, `nflverse/nflreadr` `data-raw/dictionary_roster_status.csv`, into `roster_status` (code, description), so every `player.status` code's meaning comes from nflverse. `player.status` has a foreign key to it (owner, 2026-11-29, chosen over a run-log warning): a players.csv code the dictionary doesn't define fails the players load until nflverse adds it. The file is fetched by full URL from `raw.githubusercontent.com`, already inside the host allowlist (§4.2). Practice-squad players are left out unless they play. Kickers, team defenses and individual defensive players are included |
 | D3 | §4.1 | Play-by-play is loaded from the 2026 season on to enable analytics later (ADR-0013) |
 | D4 | §4.3 | Sleeper is set aside (owner, 2026-11-06); not in Phase 1 |
 | D5 | §5.1 | One ledger piece per dataset × season (ADR-0006) |

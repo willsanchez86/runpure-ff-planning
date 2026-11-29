@@ -2,7 +2,7 @@
 
 **The visual system for every screen: the token values, how they are used, and the rules that keep the interface consistent and accessible.**
 
-**Last updated:** 2026-11-12 · distilled from the Phase 1 prototype ([`../prototypes/phase1/`](../prototypes/phase1/))
+**Last updated:** 2026-11-29 · game-log missed weeks show zeros; text columns left-aligned; the game log's opponent rank as coloured text (owner). Earlier 2026-11-12 · distilled from the Phase 1 prototype ([`../prototypes/phase1/`](../prototypes/phase1/))
 
 This document records the *values and rules*. The design *direction and intent* live in [`interface-design-brief.md`](interface-design-brief.md); feature *requirements* live in the PRDs ([`../prds/`](../prds/)); the machine-readable tokens live in [`tokens.css`](tokens.css), which is the source of truth any screen consumes.
 
@@ -41,7 +41,8 @@ This document records the *values and rules*. The design *direction and intent* 
 ## Typography
 
 - **One family:** a system sans stack (`--sans`); no web-font dependency.
-- **Numerals:** every numeric table column uses `font-variant-numeric: tabular-nums` and is **right-aligned**, so figures line up in dense tables.
+- **Numerals:** every numeric table column uses `font-variant-numeric: tabular-nums` and is **right-aligned**, so figures line up in dense tables. Exception: the game log centres its stat values under their headers (Sleeper style, from the prototype).
+- **Text columns** (week, result, opponent, names) are **left-aligned** on every row, including gap, missed and upcoming rows (owner, 2026-11-29).
 - **Scale:** hero `23px` (player name) · section heading `14px` · body/cell `13px` · dense secondary `12.5px` · hint/label `11.5px`.
 - Avoid the generated-page tells called out in the brief: no ALL-CAPS eyebrows, no middle-dot meta strings except where the brief mandates them (`14.2 · 11 GP`, `28th`), no `→` appended to buttons, no monospace for data labels.
 
@@ -52,7 +53,7 @@ This document records the *values and rules*. The design *direction and intent* 
 
 ## Data visualisation
 
-- **Game-log heatmap:** stat cells are shaded by magnitude within each column. Polarity is **position-aware**: production shades **green** (`--heat-good`); negative plays — interceptions thrown, fumbles lost, sacks taken, points allowed — shade **red** (`--heat-bad`). The number is always printed, so colour is never the only cue.
+- **Game-log grading:** stat cells are graded **red, yellow or green** on **fixed bands** (owner, 2026-11-29; numbers in [`../specs/ff-player-explorer-spec.md`](../specs/ff-player-explorer-spec.md) §6.2.1). For interceptions thrown, fumbles, sacks taken and points allowed, fewer is greener. Fantasy points are not shaded; the week's positional rank carries the grade. The number is always printed, so colour is never the only cue.
 - **Sparklines / trend lines** use the accent colour; byes and missed weeks are **gaps**, never zero points.
 - Sequential and categorical scales must stay accessible in dark mode and never rely on colour alone.
 
@@ -60,14 +61,15 @@ This document records the *values and rules*. The design *direction and intent* 
 
 Every calculated measure uses its shared definition from the [Overview PRD](../prds/00-overview.md), and its tooltip says so.
 
-- **Matchup difficulty** — the opponent's rank for fantasy points allowed per game to that position (1st = fewest allowed, 32nd = most). 25th or worse is *Easy*; 8th or better is *Tough*. Shown as the rank with a colour-coded dot; the Easy/Even/Tough word is carried in the label/tooltip for assistive tech.
+- **Matchup difficulty** — the opponent's rank for fantasy points allowed per game to that position (1st = fewest allowed, 32nd = most). 25th or worse is *Easy*; 8th or better is *Tough*. Shown everywhere as the rank in coloured text in parentheses after the `vs`/`@` opponent, e.g. `@ MIA (6th)`: red for Tough, green for Easy, grey for Even (owner, 2026-11-29; replaces the colour-coded dot). The Easy/Even/Tough word is carried in the label/tooltip for assistive tech.
 - **Volatility** — standard deviation of weekly points over games actually played, minimum 3 games.
 - **Projection** — a placeholder only, labelled as an estimate; no Phase 1 data source. The app's own model replaces it in the Projections phase ([Projections & rankings PRD](../prds/feature-projections-and-rankings.md)).
 
-**Formatting rules:** fantasy points to one decimal; an average always sits beside games played (`14.2 · 11 GP`); the matchup rank is shown with its difficulty cue; byes and missed weeks are gaps, not zeros; averages divide by games actually played.
+**Formatting rules:** fantasy points to one decimal; an average always sits beside games played (`14.2 · 11 GP`); the matchup rank is shown with its difficulty cue; byes and missed weeks are gaps, not zeros, except the game log, where a missed week shows the result, opponent and zeros (owner, 2026-11-29); averages divide by games actually played.
 
 ## Accessibility
 
+- **No hover-only explanations** (owner, 2026-11-29): anything that explains itself does so on hover, keyboard focus, click and tap alike, with one shared pattern (foundation spec §10, explanation tips).
 - **WCAG 2.2 AA** target. Colour is never the sole cue (position, status, and matchup-difficulty colours are always paired with text or a label/tooltip).
 - Visible keyboard focus; menus and modals are keyboard-operable (open/close, `Esc`, focus management).
 - `prefers-reduced-motion` is respected (tab underline slide, any non-essential motion).

@@ -441,6 +441,9 @@ Grain: one player. Natural key: gsis_id. Profiled: 24,867 rows (single file); 24
 | 28 | `last_season` | integer | 0.0% | 1974 to 2026 | SMALLINT UNSIGNED | 4 digit number indicating which season the player was active the last time |
 | 29 | `latest_team` | text | 0.0% | up to 3 chars | VARCHAR(4) ascii | Latest team the player was listed in |
 | 30 | `status` | text | 0.0% | up to 3 chars | VARCHAR(4) | Roster status: describes things like Active, Inactive, Injured Reserve, Practice Squad etc |
+
+*`status` codes (owner, 2026-11-29): their meanings are nflverse's own, loaded from its roster-status dictionary into `roster_status`. On 2026-11-29 every current reserve-list player (316) had `ngs_status = RES` and an `ngs_status_short_description`. One conflict between nflverse's sources: the dictionary describes `RSR` as "tends to indicate a player released from being on the injured reserve list", while every current `RSR` player's own description reads "R/Injured; DFR" (on IR, designated for return). The app shows both texts and picks neither.*
+
 | 31 | `ngs_status` | text | 66.5% | up to 3 chars | VARCHAR(4) | Next Gen Stats variant of status |
 | 32 | `ngs_status_short_description` | text | 73.0% | up to 15 chars | VARCHAR(32) | Next Gen Stats status description |
 | 33 | `years_of_experience` | integer | 0.0% | 0 to 26 | TINYINT UNSIGNED | Years played in league |
