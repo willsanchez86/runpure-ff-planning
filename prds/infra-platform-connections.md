@@ -150,19 +150,21 @@ Each test runs against normal, malformed, empty, partial, unauthorized, rate-lim
 
 | ID | Verifies |
 | --- | --- |
-| PI-T01 | Account connection, league discovery, own-team identification and account isolation |
-| PI-T02 | Every team's manager, roster, starters, reserves and empty slots |
+| PI-T01 | Account connection, league discovery, own-team identification and account isolation; leagues no longer discovered keep retained access but are no longer synchronized; several connections report discovery separately, including partial failure |
+| PI-T02 | Every team's manager, roster, starters, reserves and empty slots; removed co-owners and departed members no longer attached to teams; roster collection completeness reported separately from identity coverage and freshness |
 | PI-T03 | Custom scoring and roster configuration kept |
-| PI-T04 | Matchup pairing, source scores, results and standings; missing scores never zero |
-| PI-T05 | Observed transactions kept and de-duplicated across repeated synchronization |
+| PI-T04 | Matchup pairing, source scores, results and standings; missing scores never zero; corrections to already-finalized results picked up by the daily synchronization |
+| PI-T05 | Observed transactions kept and de-duplicated across repeated synchronization; an identical repeat sync changes no row and no row timestamp |
 | PI-T06 | Canonical mappings, unresolved IDs, conflicts and defense aliases |
-| PI-T07 | The normalized GraphQL contract, capability states, verification times and account isolation |
+| PI-T07 | The normalized GraphQL contract, capability states, verification times and account isolation (queries, nested fields, mutations); each resource reports its own freshness (rosters and standings separately); undocumented fields stay Unknown until observed |
 | PI-T08 | Sign-in and credential protection where they apply; no unnecessary Sleeper credential |
-| PI-T09 | Freshness limits, blocking refresh, timeout and retry, rate limits, partial responses and fallback to stale data |
-| PI-T10 | Disconnect stops synchronization; data is kept; reconnect works |
+| PI-T09 | Freshness limits, blocking refresh, timeout and retry, rate limits, partial responses and fallback to stale data; forbidden, rejected, unavailable and stale reported distinctly |
+| PI-T10 | Disconnect stops synchronization; data is kept; reconnect works; an in-flight refresh can't reactivate a disconnected connection |
 | PI-T11 | Documented permission for access, storage, caching and retention before live activation |
 
-Also verified: concurrency safeguards, atomic roster replacement, transaction-driven invalidation, prioritized import, storage separated by season, and structured logging. Cross-platform acceptance for Yahoo and ESPN is kept for their slices.
+*Verification details added 2026-12-01 from the owner-directed technical review of the [implementation spec](../specs/ff-platform-integration-spec.md) §12; they make the approved requirements testable and add no scope.*
+
+Also verified: concurrency safeguards, atomic roster replacement, relational integrity and schema conventions (the extended schema check), transaction-driven invalidation, prioritized import, storage separated by season, and structured logging. Cross-platform acceptance for Yahoo and ESPN is kept for their slices.
 
 ## Should have soon after
 
