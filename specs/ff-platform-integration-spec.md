@@ -338,6 +338,12 @@ Backend (`runpure-ff-backend`): select `player.headshot` in `findSeasonPlayers`;
 | 9 | Logging | backend | 5–7 | §7 events emitted, no secrets | unit tests on the log helper; inspected output |
 | 10 | Verification and reconciliation (2.1.14) | all | 1–9 | PI-T01–T10 fixture-verified; PI-T11 blocked until permission; docs reconciled | independent review; `npm audit`; doc check |
 
+**Progress, 2026-12-01** (kept here only until GitHub Issues can be created; `gh` was not signed in):
+- Tasks 1–2 (F04) implemented on branch `f04-player-headshots` (backend `dba9945` and `1e84ebc`, frontend `497ecf8`). Automated checks pass. Not yet verified: the database coverage query and the manual check in the app (local MySQL was down).
+- Task 5 implemented and fixture-verified on backend branch `platform-sleeper-client` (`e517ff1`): 25 fixture tests. The structured log helper from task 9 is included.
+- Tasks 3, 4 and 6–8 are blocked until the owner approves the schema (§2) and the GraphQL contract (§6).
+- Not merged or pushed.
+
 Every task reports implemented, fixture-verified, live-verified, accepted and deployed separately. Live verification (comparing against Sleeper's app) is blocked by D-018 until the owner records permission.
 
 ## 11. Points for the owner's technical approval
