@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-01 (owner decisions in the Sleeper integration brief) · recorded 2026-12-01
+**Revised:** 2026-12-01, in place, at the owner's direction (not finalized): the first version kept "relevant fields the app doesn't model" and "unsupported custom settings" as the platform sent them. After the owner ruled out JSON and key-value storage (schema principle R9) and answered the implementation spec's question Q2, every field is mapped or explicitly excluded, and every scoring key and lineup position is kept as sent in normalized rows.
 **Deciders:** William Sanchez
 **Rules out:** raw response archive
 
@@ -35,8 +36,10 @@ MySQL is the only store ([ADR-0005](ADR-0005-store-all-pipeline-data-in-mysql-wi
 | Full raw responses | Not kept |
 
 - Canonical NFL data is reused from the nflverse tables, never copied.
-- Platform identifiers, relevant fields the app doesn't model, provenance and timestamps are kept.
-- Unsupported custom settings are kept as the platform sent them, never replaced with invented defaults.
+- Platform identifiers, provenance and timestamps are kept.
+- Every platform field is either mapped to a typed column or row, or explicitly excluded with a reason, in the implementation spec's field mapping. No JSON, generic key-value or entity-attribute-value storage is used (schema principle R9). A field that an approved requirement depends on is mapped; nothing is excluded to simplify the schema.
+- Every scoring key and every lineup position is kept as the platform sent it, in normalized rows, including keys the app's scoring engine can't interpret. Scoring is not restricted to a list of known codes. A key the engine can't interpret is kept and flagged, never dropped or replaced with an invented default.
+- A value the platform didn't send stays empty (null), never defaulted.
 - A table is created only where a resource needs one, not one per concept.
 - Seasons already collected are kept, separated by season. Default views show the current season only. Earlier seasons are never imported.
 - The physical tables are designed in the Platform connections implementation spec and need the owner's technical approval before they are built.
@@ -51,6 +54,9 @@ MySQL is the only store ([ADR-0005](ADR-0005-store-all-pipeline-data-in-mysql-wi
 | Duplication with nflverse | None; mapped through `player_source` ([ADR-0035](ADR-0035-map-platform-player-ids-to-canonical-players-through-player-source.md)) |
 | Storage | Small; grows with leagues and weeks, not with refreshes |
 
+### Option A, first version — keep unmodeled fields and unsupported settings as sent
+The first version of this decision (2026-12-01). Not chosen: replaced in place the same day, when the project owner ruled out JSON and key-value storage and chose explicit mapping, with every scoring key and lineup position kept as rows.
+
 ### Option B — Persist everything, including raw responses
 Not chosen by the project owner.
 
@@ -59,11 +65,11 @@ Not chosen by the project owner.
 
 ## Consequences
 
-**Binding constraints:** every new platform table names its treatment. A cached resource carries its last successful retrieval time. Missing values stay missing (null), never zero.
+**Binding constraints:** every new platform table names its treatment. Every platform field is mapped or excluded with a reason; scoring keys and lineup positions are never filtered. A cached resource carries its last successful retrieval time. Missing values stay missing (null), never zero.
 
 **Easier:** past results and transactions survive platform outages and disconnects. Volatile data never builds up history rows. The frontend reads one shape for every platform.
 
-**Harder / to revisit:** a cache needs freshness rules and invalidation ([ADR-0032](ADR-0032-refresh-league-data-on-request-with-a-blocking-refresh-and-per-resource-freshness-limits.md)). There are no independent historical roster or settings snapshots, so a past roster can't be rebuilt beyond what the platform's matchup lineups supply. Revisit when Lineup management's weekly snapshots are scheduled. Keeping data is subject to the platform's permission (PRD requirement PI-R16).
+**Harder / to revisit:** a field the platform adds later is not stored until the field mapping and schema are changed (its name is logged). A cache needs freshness rules and invalidation ([ADR-0032](ADR-0032-refresh-league-data-on-request-with-a-blocking-refresh-and-per-resource-freshness-limits.md)). There are no independent historical roster or settings snapshots, so a past roster can't be rebuilt beyond what the platform's matchup lineups supply. Revisit when Lineup management's weekly snapshots are scheduled. Keeping data is subject to the platform's permission (PRD requirement PI-R16).
 
 ## Relationship to other decisions
 

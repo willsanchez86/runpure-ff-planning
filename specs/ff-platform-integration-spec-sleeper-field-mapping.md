@@ -1,6 +1,6 @@
 # Implementation Spec — Platform Integration: Appendix A, Sleeper field mapping
 
-Part of [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md), §1. **Status:** Proposed (Claude, 2026-12-01), for the owner's technical approval together with the spec's §2 and §6. Written after the owner rejected the JSON-column departure from R9 (2026-12-01): every Sleeper field is either **mapped** to a typed column or row, or **excluded** with a reason. No JSON, generic key-value or entity-attribute-value structure is used. The same discipline as the nflverse [data dictionary](ff-data-etl-storage-spec-data-dictionary.md).
+Part of [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md), §1. **Status:** Proposed (Claude, 2026-12-01), for the owner's final technical approval together with the spec's §2 and §6. Written after the owner rejected the JSON-column departure from R9 (2026-12-01) and revised after the owner's answer to Q2 the same day (every scoring key and lineup position kept; excluded settings re-checked against downstream requirements): every Sleeper field is either **mapped** to a typed column or row, or **excluded** with a reason. No JSON, generic key-value or entity-attribute-value structure is used. The same discipline as the nflverse [data dictionary](ff-data-etl-storage-spec-data-dictionary.md).
 
 ## A0. Evidence and rules
 
@@ -16,8 +16,8 @@ Meanings Sleeper doesn't define are marked *inferred*. Types and ranges below ar
 
 **Rules.**
 1. **Mapped or excluded.** Every field below is one or the other. A mapped field has one destination; an excluded field is never stored.
-2. **Relevance test.** A field is mapped when a requirement of this slice (PRD PI-R01–PI-R16) or a decision it implements uses it, and its meaning is known well enough to document. Otherwise it is excluded: out of scope, a duplicate or derivable value (R39), Sleeper bookkeeping, presentation, or personal data the app doesn't need (data minimization). A later feature that needs an excluded field adds it through a spec change and a migration.
-3. **Fields outside this list** (a key Sleeper adds later): not stored. The field's path (never its value) is logged as `platform.unmapped_field` with the endpoint, at most once per league, endpoint and day, so the mapping can be reviewed. *How this rule meets ADR-0031 and PRD PI-R04 is question Q2 (spec §12.5).*
+2. **Relevance test.** A field is mapped when a requirement of this slice (PRD PI-R01–PI-R16), or an approved requirement of a feature that reads league data through this integration (Lineup management, Trades, Weekly review), uses it or depends on it. A field is never excluded to simplify the schema (owner, 2026-12-01). It is excluded only when no approved requirement depends on it and it is a duplicate or derivable value (R39), Sleeper bookkeeping, presentation, or personal data the app doesn't need (data minimization). A relevant field whose encoding Sleeper doesn't document is still mapped, stored as sent, and marked *meaning unverified*: no feature presents it as fact until fixtures confirm it (Lineup management's rule that flags fire on verified data only).
+3. **Fields outside this list** (a key Sleeper adds later): not stored. The field's path (never its value) is logged as `platform.unmapped_field` with the endpoint, at most once per league, endpoint and day, so the mapping can be reviewed. Scoring keys and lineup positions are the exception: every one is kept as sent (§A4, §A5; [ADR-0031](../design/decisions/ADR-0031-store-platform-league-data-in-mysql-by-resource-class.md) as revised 2026-12-01; PRD PI-R04).
 4. **Validation.** Every mapped field is checked for type and range whenever present. A failure rejects the whole response as `MALFORMED_RESPONSE`: nothing is written, nothing is removed, and the last good data stays (spec §1.2). Values are never truncated or rounded to fit.
 5. **Missing values.** An optional mapped field that is absent or `null` is stored as `NULL`, never defaulted (PI-R04). The only exception is stated per field (`is_owner`).
 6. **ID rule.** Sleeper IDs are strings of 1–64 characters from `[0-9A-Za-z_]`, stored as `VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin` and never converted to numbers (snowflake IDs exceed JavaScript's safe integers).
@@ -61,45 +61,73 @@ Both endpoints return the same object; both write `fantasy_league` the same way 
 
 ## A3. League `settings` (47 keys in the capture)
 
-15 mapped to `fantasy_league` columns, 32 excluded. Numeric codes are stored as sent; the frontend labels only codes whose meaning is documented here.
+**40 mapped** to `fantasy_league` columns, **7 excluded**. Every key was checked against this slice's requirements and the approved Lineup management, Trades and Weekly review PRDs (2026-12-01). Numeric codes are stored as sent; the frontend labels only codes whose meaning is documented here. A boolean column accepts 0 or 1 only; any other value rejects the response (rule A0.4).
 
-**Mapped**
+**Mapped: season frame and format**
 
-| Key | Meaning | Column | Type | Validation and reason |
+| Key | Meaning | Column | Type | Depends on it |
 |---|---|---|---|---|
-| `type` | League format: 0 redraft, 1 keeper, 2 dynasty (*inferred*, from the nflverse ffscrapr package's reading of it) | `league_type` | `TINYINT UNSIGNED` NULL | Integer 0–255. Identifies the format shown with each league (PI-R03); taxi applies to dynasty leagues |
-| `best_ball` | 1 = best-ball league: the platform picks the scoring lineup | `is_best_ball` | `BOOLEAN` NULL | 0 or 1. Stored starters are then the platform's choice, not the manager's (PI-R05) |
-| `start_week` | First scored week | `start_week` | `TINYINT UNSIGNED` NULL | Integer 0–22. First week the history sync reads (spec §5.5) |
-| `playoff_week_start` | First playoff week | `playoff_week_start` | `TINYINT UNSIGNED` NULL | Integer 0–22. Splits regular-season and playoff matchups |
-| `last_scored_leg` | Last week with final scores | `last_scored_week` | `TINYINT UNSIGNED` NULL | Integer 0–22. Marks weeks final (spec §5.5) |
-| `trade_deadline` | Last week trades are allowed (*inferred*; large values mean no deadline) | `trade_deadline_week` | `TINYINT UNSIGNED` NULL | Integer 0–255. A relevant rule (PI-R04); the Trades PRD shows a verified deadline |
-| `disable_trades` | 1 = trades disabled | `trades_disabled` | `BOOLEAN` NULL | 0 or 1. Relevant rule (PI-R04) |
-| `disable_adds` | 1 = free-agent adds disabled | `adds_disabled` | `BOOLEAN` NULL | 0 or 1. Qualifies unrostered players (ADR-0036) |
-| `waiver_type` | Waiver method code; 2 = bidding budget (FAAB) (*inferred*) | `waiver_type` | `TINYINT UNSIGNED` NULL | Integer 0–255. Relevant rule (PI-R04) |
-| `waiver_budget` | Season bidding budget per team | `waiver_budget` | `MEDIUMINT UNSIGNED` NULL | Integer 0–16,777,215. With roster `waiver_budget_used`, gives the remaining budget |
-| `waiver_bid_min` | Minimum bid | `waiver_bid_min` | `MEDIUMINT UNSIGNED` NULL | Integer, same range. Relevant rule |
-| `waiver_clear_days` | Days a dropped player stays on waivers | `waiver_clear_days` | `TINYINT UNSIGNED` NULL | Integer 0–255. Relevant rule |
-| `reserve_slots` | Injured-reserve slots per team | `reserve_slots` | `TINYINT UNSIGNED` NULL | Integer 0–64. Roster configuration (PI-R04, PI-R05) |
-| `taxi_slots` | Taxi-squad slots per team | `taxi_slots` | `TINYINT UNSIGNED` NULL | Integer 0–64. Roster configuration |
-| `league_average_match` | Teams also play the week's league average (*inferred*: 0 off, 1 on) | `league_average_match` | `TINYINT UNSIGNED` NULL | Integer 0–255 (a code, not a boolean, because only 0 is observed). Explains records that differ from head-to-head results (PI-T04) |
+| `type` | League format: 0 redraft, 1 keeper, 2 dynasty (*inferred*, from the nflverse ffscrapr package) | `league_type` | `TINYINT UNSIGNED` NULL | PI-R03 (format shown with each league); taxi rules apply to dynasty leagues |
+| `best_ball` | 1 = best-ball league: the platform picks the scoring lineup | `is_best_ball` | `BOOLEAN` NULL | PI-R05 (stored starters are the platform's choice); Lineup management (no start/sit problems) |
+| `start_week` | First scored week | `start_week` | `TINYINT UNSIGNED` NULL | Spec §5.5 (first week synchronized) |
+| `last_scored_leg` | Last week with final scores | `last_scored_week` | `TINYINT UNSIGNED` NULL | Spec §5.5 (weeks marked final) |
+| `league_average_match` | Teams also play the week's league average (*inferred*: 0 off, 1 on); a code, because only 0 is observed | `league_average_match` | `TINYINT UNSIGNED` NULL | PI-T04 (records that differ from head-to-head results); Weekly review (all-play, luck) |
+| `playoff_week_start` | First playoff week | `playoff_week_start` | `TINYINT UNSIGNED` NULL | PI-T04 (regular-season and playoff matchups) |
+| `playoff_teams` | Number of playoff teams | `playoff_teams` | `TINYINT UNSIGNED` NULL | PI-T04 (which teams play on in playoff weeks); Weekly review (place in the standings) |
+| `playoff_type`, `playoff_round_type`, `playoff_seed_type` | Playoff format, round length and seeding codes (*meaning unverified*) | `playoff_type`, `playoff_round_type`, `playoff_seed_type` | `TINYINT UNSIGNED` NULL each | PI-T04 (a round may span more than one week, which changes how a playoff week's pairs are read); Weekly review (place) |
 
-**Excluded**
+**Mapped: roster and lineup rules** (Lineup management: problem list, locked players, legal-action validation of "the league's actual rules" and "roster limits")
 
-| Keys | Reason |
+| Key | Meaning | Column | Type |
+|---|---|---|---|
+| `reserve_slots` | Injured-reserve slots per team | `reserve_slots` | `TINYINT UNSIGNED` NULL (also PI-R04, PI-R05) |
+| `reserve_allow_out`, `reserve_allow_doubtful`, `reserve_allow_sus`, `reserve_allow_na`, `reserve_allow_dnr`, `reserve_allow_cov` | Whether a player with that status may use a reserve slot: out, doubtful, suspended, and three codes whose statuses are *inferred* (`na` not active, `dnr` did not report, `cov` COVID list) | `reserve_allows_out`, `reserve_allows_doubtful`, `reserve_allows_suspended`, `reserve_allows_na`, `reserve_allows_dnr`, `reserve_allows_covid` | `BOOLEAN` NULL each |
+| `taxi_slots` | Taxi-squad slots per team | `taxi_slots` | `TINYINT UNSIGNED` NULL (also PI-R04, PI-R05) |
+| `taxi_years` | Most seasons of experience a taxi player may have (*inferred*) | `taxi_years` | `TINYINT UNSIGNED` NULL |
+| `taxi_allow_vets` | Whether veterans may be placed on the taxi squad | `taxi_allows_veterans` | `BOOLEAN` NULL |
+| `taxi_deadline` | Week after which taxi moves are locked; 0 = none (*inferred*) | `taxi_deadline_week` | `TINYINT UNSIGNED` NULL |
+| `bench_lock` | Whether bench players lock when their game starts | `bench_lock` | `BOOLEAN` NULL |
+| `capacity_override` | *Meaning unverified*; by its name, an override of the roster capacity limit | `capacity_override` | `TINYINT UNSIGNED` NULL (a code, not a boolean, until verified) |
+
+**Mapped: adds and waivers** (Lineup management: free-agent finder, waiver calendar "actual run schedule", legal-action validation of budget, priority and deadline)
+
+| Key | Meaning | Column | Type |
+|---|---|---|---|
+| `disable_adds` | 1 = free-agent adds disabled | `adds_disabled` | `BOOLEAN` NULL (also ADR-0036) |
+| `offseason_adds` | Whether adds are allowed in the offseason (a current-season league can be `pre_draft` or `complete`) | `offseason_adds_allowed` | `BOOLEAN` NULL |
+| `waiver_type` | Waiver method code; 2 = bidding budget (FAAB) (*inferred*) | `waiver_type` | `TINYINT UNSIGNED` NULL |
+| `waiver_budget` | Season bidding budget per team; with roster `waiver_budget_used` gives the remaining budget | `waiver_budget` | `MEDIUMINT UNSIGNED` NULL |
+| `waiver_bid_min` | Minimum bid | `waiver_bid_min` | `MEDIUMINT UNSIGNED` NULL |
+| `waiver_clear_days` | Days a dropped player stays on waivers | `waiver_clear_days` | `TINYINT UNSIGNED` NULL |
+| `waiver_day_of_week` | Day waivers run (*meaning unverified*: day numbering not documented) | `waiver_day_of_week` | `TINYINT UNSIGNED` NULL |
+| `daily_waivers` | Whether waivers run daily | `daily_waivers` | `BOOLEAN` NULL |
+| `daily_waivers_hour` | Hour daily waivers run (*meaning unverified*: time zone not documented) | `daily_waivers_hour` | `TINYINT UNSIGNED` NULL |
+| `daily_waivers_days` | Days daily waivers run, as a packed code (5461 in the capture; *encoding unverified*) | `daily_waivers_days_code` | `INT UNSIGNED` NULL. Stored as one value only until its encoding is verified; the Lineup management spec then decodes it into one row per day (R9) |
+| `daily_waivers_last_ran` | When daily waivers last ran (15 in the capture; *meaning unverified*) | `daily_waivers_last_ran` | `SMALLINT UNSIGNED` NULL |
+
+**Mapped: trades** (Trades PRD: verified deadline; proposal lifecycle including "awaiting league review" and "vetoed"; draft-pick trades, its open question)
+
+| Key | Meaning | Column | Type |
+|---|---|---|---|
+| `trade_deadline` | Last week trades are allowed (*inferred*; large values mean no deadline) | `trade_deadline_week` | `TINYINT UNSIGNED` NULL |
+| `disable_trades` | 1 = trades disabled | `trades_disabled` | `BOOLEAN` NULL |
+| `trade_review_days` | Days an accepted trade waits for league review | `trade_review_days` | `TINYINT UNSIGNED` NULL |
+| `veto_votes_needed` | Votes that veto a trade | `veto_votes_needed` | `TINYINT UNSIGNED` NULL |
+| `veto_auto_poll` | Whether a veto poll opens automatically for each trade (*inferred*) | `veto_auto_poll` | `BOOLEAN` NULL |
+| `pick_trading` | Whether draft picks may be traded | `pick_trading_allowed` | `BOOLEAN` NULL |
+
+Validation for every mapped integer: whole number within the column's range (`TINYINT UNSIGNED` 0–255, `SMALLINT UNSIGNED` 0–65,535, `MEDIUMINT UNSIGNED` 0–16,777,215, `INT UNSIGNED` 0–4,294,967,295); weeks 0–22 where the column is a week.
+
+**Excluded (7), each checked against the approved requirements**
+
+| Key | Reason |
 |---|---|
 | `num_teams` | Duplicates top-level `total_rosters` (R39) |
 | `leg` | The league's current week; duplicates `platform_nfl_state.leg` (R39) |
-| `waiver_day_of_week`, `daily_waivers`, `daily_waivers_hour`, `daily_waivers_days`, `daily_waivers_last_ran` | Waiver run schedule. Encodings undocumented (`daily_waivers_days` is a packed day mask, value 5461 in the capture). Mapped by the Lineup management spec (F09) once verified; that PRD's open question covers it |
-| `reserve_allow_out`, `reserve_allow_doubtful`, `reserve_allow_sus`, `reserve_allow_na`, `reserve_allow_dnr`, `reserve_allow_cov` | Which injury statuses may use a reserve slot. Lineup legality is F09, not this slice; `na`, `dnr`, `cov` undocumented |
-| `taxi_years`, `taxi_allow_vets`, `taxi_deadline` | Taxi eligibility rules; lineup legality (F09) |
-| `bench_lock` | Lineup locking rule (F09) |
-| `veto_votes_needed`, `veto_auto_poll`, `veto_show_votes`, `trade_review_days` | Trade review process; the Trades feature, Changes phase |
-| `pick_trading` | Whether picks are tradable; trade actions are out of scope (pick trades that happen are stored from transactions, §A10) |
-| `playoff_teams`, `playoff_type`, `playoff_round_type`, `playoff_seed_type` | Playoff format; the playoff picture belongs to Weekly review (deferred) |
-| `max_keepers`, `draft_rounds` | Keepers and drafts are out of scope |
-| `offseason_adds` | Offseason rule; this slice is the current season |
-| `commissioner_direct_invite` | League administration |
-| `capacity_override`, `last_report` | Undocumented Sleeper internals |
+| `max_keepers`, `draft_rounds` | Keepers and drafts: no approved PRD has a keeper or draft requirement (drafts are out of scope, spec §0.2) |
+| `veto_show_votes` | Whether Sleeper's own app shows who voted; no requirement shows or uses individual votes |
+| `commissioner_direct_invite` | League administration; no requirement |
+| `last_report` | *Meaning unverified*; by its name, Sleeper's weekly report marker. No requirement depends on it; re-checked at fixture verification |
 
 ## A4. League `scoring_settings`
 
@@ -107,9 +135,11 @@ An object whose keys are Sleeper stat codes and whose values are points per unit
 
 | Decision | Transformation and validation |
 |---|---|
-| → one `fantasy_league_scoring_rule` row per key: `stat_key`, `points` (*pending Q2, spec §12.5*) | Key `^[a-z0-9_]{1,48}$`; value a finite number with at most 4 decimal places and absolute value below 100,000,000 → `DECIMAL(12,4)`. A league's rules are replaced as a set after a validated response (ADR-0038) |
+| → one `fantasy_league_scoring_rule` row per key: `stat_key`, `points`. **Every key is kept**, including keys the app's scoring engine can't interpret ([ADR-0031](../design/decisions/ADR-0031-store-platform-league-data-in-mysql-by-resource-class.md) as revised; PRD PI-R04; owner, 2026-12-01) | Key `^[A-Za-z0-9_]{1,64}$` → `VARCHAR(64) ascii_bin`; value a finite number with at most 4 decimal places and absolute value below 100,000,000 → `DECIMAL(12,4)`; `null` → `NULL` (the key is kept; the rule has no value). Any other value rejects the response. A league's rules are replaced as a set after a validated response (ADR-0038) |
 
-Each row is one rule with one attribute of one type and one meaning (points for one unit of one stat), so the table is a relation of rules, not a store of assorted attributes. The stat codes' meanings are the frontend scoring engine's concern (ADR-0007): it maps the codes it supports and reports the rest. Key families seen in the capture:
+Each row is one rule: one attribute (points per unit) of one type and one meaning, identified by the stat it scores. It is a relation of rules, not a store of assorted attributes. The table is not restricted to a list of known codes (owner, 2026-12-01).
+
+**Interpretation flag.** The app's scoring engine runs in the frontend (ADR-0007). It maps the stat codes it can interpret; every other rule (and a rule with no value) is flagged as **not applied**, shown with the league's scoring, and makes that league's calculated points **incomplete** until the engine learns the code (spec §8). The backend returns every rule and computes no flag, so the engine's list of supported codes lives in one place.
 
 | Family | Codes seen (C) |
 |---|---|
@@ -127,11 +157,19 @@ An ordered array of lineup slot codes, one per slot, bench slots as `BN`. Codes 
 
 | Decision | Transformation and validation |
 |---|---|
-| → one `fantasy_league_position` row per element: `slot_index` (array position from 0), `slot_code` | Code `^[A-Z_]{1,16}$`; at most 64 elements. Codes are stored as sent; unknown codes are kept (PI-R04). Starter `i` of a roster takes the code of the `i`-th non-`BN` position |
+| → one `fantasy_league_position` row per element: `slot_index` (array position from 0), `slot_code` | Code `^[A-Za-z0-9_]{1,16}$`; at most 64 elements. Codes are stored as sent; unknown codes are kept (PI-R04). Starter `i` of a roster takes the code of the `i`-th non-`BN` position |
 
 ## A6. League `metadata` (C)
 
-Keys seen: `auto_continue`, `continued`, `keeper_deadline`, `latest_league_winner_roster_id`, `division_<n>`, `division_<n>_avatar`, `trophy_loser`, `trophy_loser_background`, `trophy_loser_banner_text`, `trophy_winner`, `trophy_winner_background`, `trophy_winner_banner_text`. **All excluded:** league decoration, past winners and keeper deadlines are not used by this slice. Division names are excluded because standings in this slice are not grouped by division (the playoff picture is Weekly review).
+Keys seen: `auto_continue`, `continued`, `keeper_deadline`, `latest_league_winner_roster_id`, `division_<n>`, `division_<n>_avatar`, `trophy_loser`, `trophy_loser_background`, `trophy_loser_banner_text`, `trophy_winner`, `trophy_winner_background`, `trophy_winner_banner_text`. **All excluded**, each checked against the approved requirements:
+
+| Keys | Reason |
+|---|---|
+| `trophy_*`, `division_<n>_avatar` | Decoration |
+| `auto_continue`, `continued` | Sleeper's season rollover bookkeeping; past seasons are never imported |
+| `latest_league_winner_roster_id` | A past season's winner; past seasons are never imported |
+| `keeper_deadline` | Keepers: no approved requirement |
+| `division_<n>` (division names) | No requirement groups standings by division, and the evidence holds no team-to-division assignment (no roster key in the docs or the capture), so names alone could place no team. Mapped together with the team assignment if a fixture shows it and a requirement needs it |
 
 ## A7. League users — `GET /league/{league_id}/users`
 
