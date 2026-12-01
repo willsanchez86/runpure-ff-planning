@@ -2,7 +2,7 @@
 
 **How the backend connects a Runpure account to Sleeper, imports and refreshes the account's current-season leagues, and serves them through GraphQL. Includes the separate F04 headshot work item.**
 
-**Date:** 2026-12-01 · **Version:** v1.0 · **Status:** Draft for owner technical approval. No code exists. §0.1 lists owner decisions. Everything in §2–§10 is **Proposed (Claude, 2026-12-01)** until the owner approves this package. §11 lists the points that need an explicit answer.
+**Date:** 2026-12-01 · **Version:** v1.1 · **Status:** Partly approved (owner, 2026-12-01; §11): shared league storage, hand-written validation, the players-map rule, use of undocumented returned fields, the F04 headshot approach and the execution plan are approved. **Still Proposed (Claude, 2026-12-01), pending the owner's review:** the physical schema (§2) and the GraphQL contract (§6). Nothing that depends on them is built until they are approved. §0.1 lists owner decisions.
 **Implements:** [`prds/infra-platform-connections.md`](../prds/infra-platform-connections.md) (Sleeper slice: PI-06, PI-R01–PI-R16, PI-T01–PI-T11); tracker E04 / F08 / M02, tasks 2.1.04, 2.1.05, 2.1.08, 2.1.09, 2.1.10, 2.1.14.
 **Builds on:** [`specs/ff-data-etl-storage-spec.md`](ff-data-etl-storage-spec.md) (the `player`, `team`, `source` and `player_source` tables); [`specs/ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) (data layer, refresh triggers).
 **Evidence:** [`research/sleeper-api-docs-and-terms-verification-2026-12-01.md`](../research/sleeper-api-docs-and-terms-verification-2026-12-01.md), [`research/platform-apis-sleeper-yahoo-espn-research-2026-11-18.md`](../research/platform-apis-sleeper-yahoo-espn-research-2026-11-18.md) §1.
@@ -341,6 +341,8 @@ Backend (`runpure-ff-backend`): select `player.headshot` in `findSeasonPlayers`;
 Every task reports implemented, fixture-verified, live-verified, accepted and deployed separately. Live verification (comparing against Sleeper's app) is blocked by D-018 until the owner records permission.
 
 ## 11. Points for the owner's technical approval
+
+**Owner's answers, 2026-12-01:** items 1, 4, 5, 6, 8 and 9 approved (item 4: hand-written validation). Items 2 (schema) and 3 and 7 (GraphQL contract and error shape) pending the owner's review.
 
 1. **Shared league storage** (§2): league data stored once per platform league; access only through the viewer's connection. *Recommended.* Alternative: copy per account (simpler deletes, duplicate refreshes, conflicts with guardrail row 6).
 2. **Schema** (§2) as listed, including the new `team_source` mapping table seeded for Sleeper's 32 defense codes, and the `job_run` kind `platform_sync`.
