@@ -187,6 +187,7 @@ Composability rule: `features/*` may import from `components/`, `lib/` and `styl
 - **Guards:** no Firebase user → `/sign-in`. Signed in but `me` returns null (no app account row — accounts are created manually, system design §4) → the "account isn't set up" screen: plain message, sign-out, **no data fetched**.
 - Every GraphQL request carries `Authorization: Bearer <ID token>`; a 401/invalid-token response signs the user out locally and returns to `/sign-in`.
 - The operator-only fields (`pipelineRuns`, `ingestLedger`) get **no UI in Phase 1**; operators use GraphQL directly.
+- **Inactivity sign-out (owner, 2026-12-01, [ADR-0037](../design/decisions/ADR-0037-sign-users-out-after-30-minutes-of-inactivity.md); documented now, not built):** after 30 minutes without user interaction the user is signed out and must sign in again. The timer slides: interaction resets it; automated requests and background token refreshes don't. Enforced through Firebase with a backend check as well; on timeout the frontend calls `queryClient.clear()` as on sign-out. Signing in again triggers normal data retrieval. Mechanism designed when the work is scheduled.
 
 ## 6. Data layer (hand-written, F5)
 
@@ -213,7 +214,7 @@ Caching, request deduplication, retries and garbage collection belong to **TanSt
 - `staleTime: Infinity` and `refetchOnWindowFocus: false` — data changes once a day at 06:00 Eastern, so background revalidation is noise. Staleness is reported from the contract's `dataFreshness` field (§7) — the shell's last-updated note and the >24 h stale banner — never guessed from cache age.
 - `useGql(document, variables)` is a thin wrapper over `useQuery` exposing `{ data, loading, error, retry }`, so screens depend on our hook, not the library — the library stays swappable.
 - **Sign-out calls `queryClient.clear()`**: a second account in the same browser must never see the first account's data (ADR-0001).
-- Later phases change configuration, not architecture: league data at 15-minute freshness and live polling are `staleTime`/`refetchInterval` settings on their own queries.
+- Later phases change configuration, not architecture: league data and live polling are `staleTime`/`refetchInterval` settings on their own queries. *Updated 2026-12-01 (owner, [ADR-0032](../design/decisions/ADR-0032-refresh-league-data-on-request-with-a-blocking-refresh-and-per-resource-freshness-limits.md)):* league queries refetch on sign-in or re-authentication, browser refresh, page navigation, league selection, window focus (`refetchOnWindowFocus: true` on league queries only) and an explicit refresh; no `refetchInterval`. Freshness limits are enforced by the backend, which reports freshness on every league object ([Platform connections spec](ff-platform-integration-spec.md)). The earlier 15-minute league target is replaced for the Sleeper slice.
 
 ### 6.4 Sample source (F2, P6)
 

@@ -4,6 +4,8 @@
 
 **Date:** 2026-11-16 · **Version:** v1.0 · **Status:** Draft for owner review. No code exists yet.
 
+*Updated 2026-12-01 (owner, tracker F04): player photos — the card hero and Compare chips show the nflverse headshot through the Next.js image optimizer, with initials until it loads and on any failure; the contract gains `Player.headshotUrl` (§6.1, §9.1, §11). Build details are Proposed (Claude, 2026-12-01) until the owner approves the Platform connections technical package, which carries them.*
+
 *Updated 2026-11-29 (owner): injury status rebuilt as two separate source values, roster designation and game status, each its own tag (§4.5, §9.1); the status filter lists the statuses present in the data. List column `opp` is now **Matchup** with kickoff day and time and the single-week rule (§4.1); initials disc removed from rows (§4.5); the injury word shows the current status in every view. Game-log missed weeks show the result, opponent and zeros; every game-log week shows the opponent's rank as coloured text, e.g. `(6th)`; cells are graded on fixed bands, FPTS is plain and a weekly RANK column is graded (§6.2, §6.2.1).*
 
 *Reconciled 2026-11-27 with ADR-0006 and ADR-0008 as revised in place (no run lock; every table upserted; past seasons version-checked; quarterly reconciliation): no change needed here.*
@@ -144,6 +146,7 @@ A modal over the list (foundation overlay manager). Follows the list's scoring a
 
 - **Player tabs:** one tab per open card, cap 6, arrow-key navigable, each closable; opening another player from anywhere adds a tab. *Session state.*
 - **Hero:** avatar, name, position tag, team · #jersey; disabled ★ and ADD stubs.
+- **Avatar photo** (owner, 2026-12-01, F04; build details Proposed): the shared `Avatar` shows `headshotUrl` when present — in the card hero (72 px) and the Compare chips (30 px). It renders through `next/image` with fixed width and height, `loading="lazy"`, `alt=""` (the name is beside it) and `object-fit: cover`. `next.config` allows only the headshot hosts found in the data (`remotePatterns`, HTTPS only) and sets `images.minimumCacheTTL` to 86,400 s (24 h). A URL on any other host is not requested. Initials show until the photo loads, when `headshotUrl` is null (team defenses, players without one) and on a load error. The initials hue is derived from a hash of the ID (nflverse IDs are not numeric). List rows keep no avatar (owner, 2026-11-29).
 - **Bio strip:** AGE · HT · WT · EXP · COLLEGE · DRAFT (or Undrafted). DEF variant: TEAM · DIVISION · STADIUM.
 - **Rankings strip:** positional and overall rank (computed, §8); % rostered / % started as muted "no league" stubs.
 - **Status row:** roster-designation chip (when present, with the player's own description), game-status chip, practice chip, the current week's matchup as `Week 13 @ LA (5th)` with the rank as coloured text (owner, 2026-11-29; or Bye), and a team link that closes the card and opens `/players?team=XXX`.
@@ -231,6 +234,7 @@ type Player {
   rosterStatusDetail: String       # players.csv ngs_status_short_description, e.g. "R/Injured; DFR"
   gameStatus: String               # report_status on his team's latest weekly injury report
   practiceStatus: String           # practice_status on that report
+  headshotUrl: String              # player.headshot from players.csv (owner, 2026-12-01, F04); HTTPS only, else null; null for DEF
 }
 type Team {
   abbr: String!  city: String!  nickname: String!
@@ -291,6 +295,7 @@ As the prototype, binding: `aria-sort`, `aria-pressed` pills, `aria-live` match 
 | Table | Sort toggle + direction defaults + name tie-break; filter combinations + match count; column-set swap preserves sort/filters; virtualization renders correct window at both row heights |
 | Scoring integration | Scoring/range change updates list, card and compare together; per-game toggle on counting columns |
 | Card | Tab cap 6; gap rows for bye/missed; fixed grading bands per position (§6.2.1); weekly rank; upcoming-week rows; traded-week team tag |
+| Avatar photo (F04) | Photo rendered when `headshotUrl` is on an allowed host; initials when null, on another host, and after an image error; DEF shows initials; fixtures carry `headshotUrl` |
 | Compare | Cap 4; leader highlight direction-aware (volatility low wins); mixed-position note; drop below 2 closes |
 | Modal | Draft apply/cancel/reset semantics; filter badge count |
 
