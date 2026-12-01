@@ -150,11 +150,11 @@ Each test runs against normal, malformed, empty, partial, unauthorized, rate-lim
 
 | ID | Verifies |
 | --- | --- |
-| PI-T01 | Account connection, league discovery, own-team identification and account isolation; leagues no longer discovered keep retained access but are no longer synchronized; several connections report discovery separately, including partial failure |
-| PI-T02 | Every team's manager, roster, starters, reserves and empty slots; removed co-owners and departed members no longer attached to teams; roster collection completeness reported separately from identity coverage and freshness |
-| PI-T03 | Custom scoring and roster configuration kept |
+| PI-T01 | Account connection, league discovery, own-team identification and account isolation; leagues no longer discovered keep retained access but are no longer synchronized; several connections report discovery separately, including partial failure; a league first imported by two connections at once is stored once |
+| PI-T02 | Every team's manager, roster, starters, reserves and empty slots; removed co-owners and departed members no longer attached to teams; roster collection completeness reported separately from identity coverage and freshness; a dropped player or removed co-owner leaves the stored roster in the same transaction as the refresh, and a failed or malformed response removes nothing |
+| PI-T03 | Custom scoring and roster configuration kept; each mapped Sleeper field is stored as sent, typed and never defaulted, and each excluded field is not stored (spec Appendix A) |
 | PI-T04 | Matchup pairing, source scores, results and standings; missing scores never zero; corrections to already-finalized results picked up by the daily synchronization |
-| PI-T05 | Observed transactions kept and de-duplicated across repeated synchronization; an identical repeat sync changes no row and no row timestamp |
+| PI-T05 | Observed transactions kept and de-duplicated across repeated synchronization; an identical repeat sync changes no row and no row timestamp; a sync never removes a transaction |
 | PI-T06 | Canonical mappings, unresolved IDs, conflicts and defense aliases |
 | PI-T07 | The normalized GraphQL contract, capability states, verification times and account isolation (queries, nested fields, mutations); each resource reports its own freshness (rosters and standings separately); undocumented fields stay Unknown until observed |
 | PI-T08 | Sign-in and credential protection where they apply; no unnecessary Sleeper credential |
@@ -162,7 +162,7 @@ Each test runs against normal, malformed, empty, partial, unauthorized, rate-lim
 | PI-T10 | Disconnect stops synchronization; data is kept; reconnect works; an in-flight refresh can't reactivate a disconnected connection |
 | PI-T11 | Documented permission for access, storage, caching and retention before live activation |
 
-*Verification details added 2026-12-01 from the owner-directed technical review of the [implementation spec](../specs/ff-platform-integration-spec.md) §12; they make the approved requirements testable and add no scope.*
+*Verification details added 2026-12-01 from the owner-directed technical review of the [implementation spec](../specs/ff-platform-integration-spec.md) §12, and from the owner's decisions of the same day on that review (ADR-0038; no R9 or R32 exceptions; spec §12.4); they make the approved requirements testable and add no scope.*
 
 Also verified: concurrency safeguards, atomic roster replacement, relational integrity and schema conventions (the extended schema check), transaction-driven invalidation, prioritized import, storage separated by season, and structured logging. Cross-platform acceptance for Yahoo and ESPN is kept for their slices.
 

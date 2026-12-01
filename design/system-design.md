@@ -1,6 +1,6 @@
 # System Design — Fantasy Workbench (Runpure FF)
 
-**Status:** Draft v2.10 · **Owner:** William Sanchez · **Date:** 2026-12-01
+**Status:** Draft v2.11 · **Owner:** William Sanchez · **Date:** 2026-12-01
 **Purpose:** how the system is put together: components, boundaries, data flow, and how the multi-user guardrail is met. Each choice is decided in an ADR (`design/decisions/`); this document puts them in one picture and cites them inline. It decides nothing itself.
 **Inputs:** PRDs (`prds/`), [`specs/ff-data-etl-storage-spec.md`](../specs/ff-data-etl-storage-spec.md), decision log [`design/architecture-decisions.md`](architecture-decisions.md). The change log is at the end (§12).
 
@@ -139,7 +139,7 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 | Frontend API client | Hand-written request layer (fetch, token, persisted hash); TanStack Query for caching; no GraphQL client library | ADR-0019 |
 | Frontend player table | Hand-rolled, with fixed-height row virtualization; no table library | ADR-0020 |
 | Who reads league data from the platforms (later phase) | The backend's platform connections, not the pipeline | ETL spec D15 |
-| How league data is stored | By resource class: persisted, replaceable MySQL cache, fetched on demand, or derived; no raw responses | ADR-0031 |
+| How league data is stored | By resource class: persisted, replaceable MySQL cache, fetched on demand, or derived; no raw responses. Cache tables are upserted and drop rows absent from a fully validated response in the same transaction; transactions, final results and membership are never removed by a sync | ADR-0031, ADR-0038 |
 | When league data is refreshed | On request, blocking, against per-resource freshness limits; history daily on the existing scheduler; no continuous polling | ADR-0032 |
 | How platform calls are bounded | 5 s per attempt, one retry, 12 s budget, per-platform rate limit, coalesced duplicates | ADR-0033 |
 | Disconnect | Stop synchronizing, keep data marked not current; delete option before public deployment | ADR-0034 |
@@ -261,6 +261,7 @@ The open register — distinct from §9's *accepted* trade-offs. Each item names
 
 ## 12. Change log
 
+- **v2.11 (2026-12-01):** ADR-0038: ADR-0028's load rules apply to the nflverse pipeline; platform cache tables remove obsolete rows after a fully validated response (decisions table, league storage row).
 - **v2.10 (2026-12-01):** the owner's Sleeper integration decisions (ADR-0031 to ADR-0037): platform connections component and the Sleeper API in the diagram; per-resource freshness limits replace the 15-minute league target for the Sleeper slice, live tier deferred; guardrail rows 4, 5 and 8 say how platform connections meet them; decisions table, data ownership, error handling, egress, pre-deployment list, risk register and growth triggers (shared rate-limit store, post-deployment monitoring target) updated.
 
 - **v2.9 (2026-11-27):** every table loaded by upsert with a quarterly reconciliation (ADR-0028); play-by-play and depth charts recorded from 2026 on, every season kept (ADR-0013 corrected). Loading row of §3 and the trade-off register updated.

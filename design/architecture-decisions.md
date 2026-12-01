@@ -1,6 +1,6 @@
 # Architecture Decision Log — Runpure FF
 
-**Owner / decider:** you · **Last updated:** 2026-12-01 (ADR-0031 to ADR-0037: the owner's Sleeper integration decisions — hybrid storage, on-request refresh, call safeguards, disconnect retention, player mapping, frontend ownership calculation — and the 30-minute inactivity sign-out; open items 7, 10, 13 and 14 annotated)
+**Owner / decider:** you · **Last updated:** 2026-12-01 (ADR-0038: ADR-0028 scoped to the nflverse pipeline; platform caches remove obsolete rows after a fully validated response. Earlier the same day, ADR-0031 to ADR-0037: the owner's Sleeper integration decisions — hybrid storage, on-request refresh, call safeguards, disconnect retention, player mapping, frontend ownership calculation — and the 30-minute inactivity sign-out; open items 7, 10, 13 and 14 annotated)
 Index of the project's architecture decisions. Each decided item is a full ADR in `design/decisions/`, written with the template in [`governance/templates.md`](../governance/templates.md). This log contains only what you have explicitly decided, plus the open decisions you listed. Claude does not add options, recommendations or outcomes here unless you decide them.
 
 **Renumbered 2026-11-08:** superseded ADRs were updated in place with the decisions that replaced them, the replacing ADRs were deleted, and the rest were renumbered. Old → new: ADR-0010 and ADR-0014 → ADR-0005; ADR-0016 → ADR-0008; ADR-0011 → ADR-0010; ADR-0012 → ADR-0011; ADR-0013 → ADR-0012; ADR-0015 → ADR-0013.
@@ -38,7 +38,7 @@ Index of the project's architecture decisions. Each decided item is a full ADR i
 | [ADR-0025](decisions/ADR-0025-give-stadiums-and-depth-chart-positions-their-own-tables.md) | Give stadiums and depth-chart positions their own tables | Accepted (rewritten in place 2026-11-27 to stand alone; decision unchanged) | 2026-11-25 |
 | [ADR-0026](decisions/ADR-0026-keep-descriptor-and-duplicate-columns-off-fact-tables.md) | Keep descriptor and duplicate columns off fact tables | Accepted (rewritten in place 2026-11-27 to stand alone; decision unchanged) | 2026-11-25 |
 | [ADR-0027](decisions/ADR-0027-keep-play-by-play-numbered-player-columns-with-a-foreign-key-on-each-player-column.md) | Keep play-by-play's numbered player columns, with a foreign key on each player column | Accepted (revised in place 2026-11-27: the first version's `play_participant` table replaced by keeping the columns) | 2026-11-27 |
-| [ADR-0028](decisions/ADR-0028-load-every-table-by-upsert-and-reconcile-removed-rows-quarterly.md) | Load every table by upsert, and remove rows nflverse has removed in a quarterly reconciliation | Accepted | 2026-11-27 |
+| [ADR-0028](decisions/ADR-0028-load-every-table-by-upsert-and-reconcile-removed-rows-quarterly.md) | Load every table by upsert, and remove rows nflverse has removed in a quarterly reconciliation | Accepted (scope: the nflverse ETL pipeline; platform caches follow ADR-0038, per ADR-0038) | 2026-11-27 |
 | [ADR-0029](decisions/ADR-0029-give-every-table-created-at-and-updated-at-columns-set-by-the-database.md) | Give every table created_at and updated_at columns set by the database | Accepted | 2026-11-27 |
 | [ADR-0030](decisions/ADR-0030-build-frontend-overlays-on-the-native-dialog-and-popover.md) | Build frontend overlays on the browser's native dialog and popover | Accepted | 2026-11-29 |
 | [ADR-0031](decisions/ADR-0031-store-platform-league-data-in-mysql-by-resource-class.md) | Store platform league data in MySQL by resource class: persisted, replaceable cache, fetched on demand or derived | Accepted | 2026-12-01 |
@@ -48,6 +48,7 @@ Index of the project's architecture decisions. Each decided item is a full ADR i
 | [ADR-0035](decisions/ADR-0035-map-platform-player-ids-to-canonical-players-through-player-source.md) | Map platform player IDs to canonical players through player_source | Accepted | 2026-12-01 |
 | [ADR-0036](decisions/ADR-0036-calculate-player-ownership-and-unrostered-players-in-the-frontend.md) | Calculate player ownership and unrostered players in the frontend | Accepted | 2026-12-01 |
 | [ADR-0037](decisions/ADR-0037-sign-users-out-after-30-minutes-of-inactivity.md) | Sign users out after 30 minutes of inactivity | Accepted | 2026-12-01 |
+| [ADR-0038](decisions/ADR-0038-scope-adr-0028-to-the-nflverse-pipeline-and-remove-obsolete-platform-cache-rows-after-a-validated-response.md) | Scope ADR-0028 to the nflverse pipeline and remove obsolete platform cache rows after a validated response | Accepted | 2026-12-01 |
 
 ## Open
 

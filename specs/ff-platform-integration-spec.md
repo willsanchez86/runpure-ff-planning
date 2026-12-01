@@ -2,7 +2,7 @@
 
 **How the backend connects a Runpure account to Sleeper, imports and refreshes the account's current-season leagues, and serves them through GraphQL. Includes the separate F04 headshot work item.**
 
-**Date:** 2026-12-01 · **Version:** v1.2 · **Status:** Partly approved (owner, 2026-12-01; §11): shared league storage, hand-written validation, the players-map rule, use of undocumented returned fields, the F04 headshot approach and the execution plan are approved. **Still Proposed (Claude, 2026-12-01), pending the owner's review:** the physical schema (§2) and the GraphQL contract (§6), both revised in v1.2 after the owner-directed technical review (§12), and the scope question Q1 (§12.3). Nothing that depends on them is built until they are approved. §0.1 lists owner decisions.
+**Date:** 2026-12-01 · **Version:** v1.3 · **Status:** Partly approved (owner, 2026-12-01; §11): shared league storage, hand-written validation, the players-map rule, use of undocumented returned fields, the F04 headshot approach and the execution plan are approved; Q1 answered (ADR-0038); the R32 and R9 departures rejected (§12.4). **Still Proposed (Claude, 2026-12-01), pending the owner's consolidated technical approval:** the physical schema (§2), the GraphQL contract (§6) and the field mapping ([Appendix A](ff-platform-integration-spec-sleeper-field-mapping.md)), revised in v1.3; and question Q2 (§12.5). Nothing that depends on them is built until they are approved. §0.1 lists owner decisions.
 **Implements:** [`prds/infra-platform-connections.md`](../prds/infra-platform-connections.md) (Sleeper slice: PI-06, PI-R01–PI-R16, PI-T01–PI-T11); tracker E04 / F08 / M02, tasks 2.1.04, 2.1.05, 2.1.08, 2.1.09, 2.1.10, 2.1.14.
 **Builds on:** [`specs/ff-data-etl-storage-spec.md`](ff-data-etl-storage-spec.md) (the `player`, `team`, `source` and `player_source` tables); [`specs/ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) (data layer, refresh triggers).
 **Evidence:** [`research/sleeper-api-docs-and-terms-verification-2026-12-01.md`](../research/sleeper-api-docs-and-terms-verification-2026-12-01.md), [`research/platform-apis-sleeper-yahoo-espn-research-2026-11-18.md`](../research/platform-apis-sleeper-yahoo-espn-research-2026-11-18.md) §1; database principles R1–R50 from the [schema principles review](../design/reviews/2026-11-24-schema-principles-review.md) §1.
@@ -22,7 +22,9 @@
 | [ADR-0010](../design/decisions/ADR-0010-map-database-rows-to-code-by-hand-without-an-orm.md), [ADR-0011](../design/decisions/ADR-0011-apply-schema-changes-by-hand-with-no-migration-tool.md) | Hand-written SQL in `sql/0018_platform_connections.sql`, applied by hand |
 | [ADR-0016](../design/decisions/ADR-0016-define-the-api-contract-in-the-graphql-schema.md), [ADR-0017](../design/decisions/ADR-0017-use-graphql-for-the-backend-api.md) | Additive GraphQL fields. Authorization in services. Per-request DataLoaders. Trusted documents only |
 | [ADR-0022](../design/decisions/ADR-0022-enforce-a-foreign-key-on-every-player-and-game-reference.md), [ADR-0024](../design/decisions/ADR-0024-load-unidentifiable-players-rows-unlinked-and-exclude-unknown-roster-players.md), [ADR-0029](../design/decisions/ADR-0029-give-every-table-created-at-and-updated-at-columns-set-by-the-database.md) | Every canonical player and team reference has a foreign key. An unidentified player is kept with an empty (NULL) reference and its own ID, never name-matched. Every table has database-set `created_at` and `updated_at` |
-| [ADR-0028](../design/decisions/ADR-0028-load-every-table-by-upsert-and-reconcile-removed-rows-quarterly.md) | Loads are upserts matched on the primary key; unchanged rows are left untouched. Whether its "no load deletes rows" constraint covers platform caches is question Q1 (§12.3) |
+| [ADR-0028](../design/decisions/ADR-0028-load-every-table-by-upsert-and-reconcile-removed-rows-quarterly.md) | Applies to the nflverse pipeline only ([ADR-0038](../design/decisions/ADR-0038-scope-adr-0028-to-the-nflverse-pipeline-and-remove-obsolete-platform-cache-rows-after-a-validated-response.md)) |
+| [ADR-0038](../design/decisions/ADR-0038-scope-adr-0028-to-the-nflverse-pipeline-and-remove-obsolete-platform-cache-rows-after-a-validated-response.md) | Platform tables are upserted; cache tables remove rows absent from a fully validated response in the same transaction; transactions, final results and membership are never removed by a sync (§2.3) |
+| Schema principles R9 and R32 (owner, 2026-12-01) | No exceptions: no JSON or key-value catch-all (every field mapped or excluded, Appendix A); no `ON DUPLICATE KEY UPDATE` on a table with more than one unique key (§2.3) |
 | [ADR-0031](../design/decisions/ADR-0031-store-platform-league-data-in-mysql-by-resource-class.md) | Each table states its resource class (§2) |
 | [ADR-0032](../design/decisions/ADR-0032-refresh-league-data-on-request-with-a-blocking-refresh-and-per-resource-freshness-limits.md) | Freshness limits, blocking refresh, prioritized import, daily history job (including corrections), roster invalidation (§5) |
 | [ADR-0033](../design/decisions/ADR-0033-protect-platform-calls-with-short-timeouts-one-retry-a-per-platform-rate-limit-and-coalesced-requests.md) | The Sleeper client's timeouts, retry, rate limit, coalescing and cooldown (§4) |
@@ -53,32 +55,24 @@ All calls are `GET https://api.sleeper.app/v1/...`: no credentials, redirects re
 
 ### 1.1 Field mapping
 
-Column names follow the existing mapping convention: a provider's own identifier is `source_<thing>_id`, as in `player_source.source_player_id` (R26, R34).
+Every field of every endpoint, with its evidence, meaning, destination or reason for exclusion, transformation and validation, is in **[Appendix A](ff-platform-integration-spec-sleeper-field-mapping.md)**. R9 applies without exception (owner, 2026-12-01): no JSON column and no key-value catch-all. Summary:
 
-| Sleeper field | Stored as | Notes |
+| Endpoint | Mapped to | Excluded (full list and reasons in Appendix A) |
 |---|---|---|
-| user `user_id`, `username`, `display_name` | `platform_user` (`source_user_id`, `username`, `display_name`) | IDs are strings of up to 64 ascii characters, never numbers (snowflake IDs overflow JS numbers) |
-| league `league_id`, `season`, `name`, `status`, `season_type`, `total_rosters`, `previous_league_id` | `fantasy_league` columns | `status` kept as sent (`pre_draft`, `drafting`, `in_season`, `complete`) |
-| league `settings.*` | Modeled keys → `fantasy_league` columns (`playoff_week_start`, `waiver_type`, `waiver_budget`, `trade_deadline`, `reserve_slots`, `taxi_slots`, `start_week`, `last_scored_leg`); every other key → `extra_settings` JSON | Unknown keys kept, never defaulted (PI-R04) |
-| league `scoring_settings` | `fantasy_league_scoring_rule` rows (`stat_key`, `points`) | Every key kept; the frontend maps known keys to its engine and reports unknown ones |
-| league `roster_positions` | `fantasy_league_position` rows (`slot_index`, `slot_code`) | Order kept |
-| users `team_name` (metadata), `is_owner` | `fantasy_league_member` (`team_name`, `is_commissioner`) | `is_owner` means commissioner, not roster owner |
-| roster `roster_id`, `owner_id` | `fantasy_team` (`roster_id`, `owner_source_user_id`) | One owner per team, structurally |
-| roster `co_owners` (undocumented) | `fantasy_team_co_owner` rows | Read when present; capability observed (§6.4) |
-| roster `starters`, `players`, `reserve`, `taxi` (taxi undocumented) | `fantasy_roster_slot` rows | Starters in order (slot code comes from `fantasy_league_position` by index); `"0"` → empty slot; bench = `players` minus starters, reserve and taxi, in `players` order. A `null` `players` list is kept as "not supplied" for completeness (§6.3) |
-| roster `settings.wins/losses/ties/fpts(+_decimal)/fpts_against(+_decimal)/waiver_position/waiver_budget_used/total_moves` | `fantasy_team` standings columns | Points combine integer and hundredths parts; missing → null |
-| matchup `matchup_id`, `points`, `custom_points` | `fantasy_matchup_team` | `matchup_id` null → no opponent that week |
-| matchup `starters`, `players`, `starters_points`, `players_points` (points undocumented) | `fantasy_matchup_slot` rows | Per-player points stored when present, else null |
-| transaction `transaction_id`, `type`, `status`, `leg`, `created`, `status_updated`, `creator`, `settings.waiver_bid` | `fantasy_transaction` | Times are epoch ms → `DATETIME(3)` UTC |
-| transaction `roster_ids`, `consenter_ids` | `fantasy_transaction_roster` (role `party` / `consenter`) | |
-| transaction `adds`, `drops` | `fantasy_transaction_player` (action `add` / `drop`, roster) | |
-| transaction `draft_picks`, `waiver_budget` | `fantasy_transaction_pick`, `fantasy_transaction_budget` | Trade assets |
-| transaction `metadata` and other fields | `fantasy_transaction.extra` JSON | Kept as sent, not modeled |
-| state `season`, `season_type`, `week`, `leg`, `display_week` | `platform_nfl_state` | |
+| User | `platform_user` | Avatar |
+| League | `fantasy_league` (identity, status and 15 settings columns), `fantasy_league_scoring_rule`, `fantasy_league_position` | Draft, chat, bracket, avatar and internal fields; 32 of the 47 settings keys; all league metadata |
+| League users | `platform_user`, `fantasy_league_member` | Avatars, notification preferences and other metadata |
+| Rosters | `fantasy_team`, `fantasy_team_co_owner`, `fantasy_roster_slot` | Roster metadata |
+| Matchups | `fantasy_matchup_team`, `fantasy_matchup_slot` | None |
+| Transactions | `fantasy_transaction` and its four child tables | Metadata (free-text notes) |
+| NFL state | `platform_nfl_state` | Season start date, previous season, league-season markers |
+| Players map | Never stored | Everything but labels |
+
+Column names follow the existing convention: a provider's own identifier is `source_<thing>_id`, as in `player_source.source_player_id` (R26, R34).
 
 ### 1.2 Validation
 
-Every response is checked by hand-written type guards in `src/modules/platform/sleeper/validate.ts` before anything is stored (owner-approved). The guards check required fields and their types, IDs as strings of 1–64 ascii word characters, arrays as arrays, numbers as finite, and collection sizes (≤ 64 rosters, ≤ 128 players per roster, ≤ 500 transactions per week). A response that fails is a `MALFORMED_RESPONSE` failure: nothing from it is written, and the last good copy stays. A response is validated whole, so a partial body never reaches the database. The players map is parsed only for the requested IDs.
+Every response is checked by hand-written type guards in `src/modules/platform/sleeper/validate.ts` before anything is stored (owner-approved). The guards check every mapped field's type and range as listed in Appendix A, IDs as strings of 1–64 ascii word characters, arrays as arrays, numbers as finite, and collection sizes (≤ 64 rosters, ≤ 128 players per roster, ≤ 500 transactions per week). A response that fails is a `MALFORMED_RESPONSE` failure: nothing from it is written or removed, and the last good copy stays. Values are never truncated or rounded to fit. A response is validated whole, so a partial body never reaches the database. Fields outside Appendix A are not stored; their paths (never values) are logged as `platform.unmapped_field` (Appendix A rule 3). The players map is parsed only for the requested IDs.
 
 ## 2. Physical schema (`sql/0018_platform_connections.sql`)
 
@@ -93,6 +87,8 @@ Every response is checked by hand-written type guards in `src/modules/platform/s
 - `CHECK` constraints only for single-row rules, always on `NOT NULL`-safe expressions (R8, R43).
 - Integer types are the smallest that hold the data (R18): weeks and slot indexes `TINYINT UNSIGNED`, roster IDs `SMALLINT UNSIGNED`, seasons `SMALLINT UNSIGNED`, FAAB amounts `MEDIUMINT UNSIGNED`.
 - `ENUM` only for closed sets this application defines (R21). Sleeper's open vocabularies (league status, transaction type and status, slot codes) are `VARCHAR`.
+- No `JSON` column and no generic key-value or entity-attribute-value table (R9; owner, 2026-12-01). Every Sleeper field is a typed column or row, or excluded (Appendix A).
+- `INSERT … ON DUPLICATE KEY UPDATE` only on tables whose primary key is their only unique key; never `INSERT IGNORE` (R32; owner, 2026-12-01). §2.3.
 
 ### 2.2 Tables
 
@@ -111,7 +107,7 @@ Every response is checked by hand-written type guards in `src/modules/platform/s
 
 | Table | Class | Columns | Keys and constraints |
 |---|---|---|---|
-| `fantasy_league` | PERSIST | `id` BIGINT UNSIGNED AUTO_INCREMENT; `source_code`; `source_league_id`; `season` SMALLINT UNSIGNED; `name` VARCHAR(128); `status` VARCHAR(16) ascii; `season_type` VARCHAR(16) NULL; `total_rosters` TINYINT UNSIGNED NULL; `previous_source_league_id` VARCHAR(64) NULL; modeled settings (`TINYINT`/`SMALLINT UNSIGNED` NULL); `extra_settings` JSON | PK (`id`); `uq_fantasy_league_source` (`source_code`, `source_league_id`); `uq_fantasy_league_platform` (`id`, `source_code`), the target for children that must share the league's platform (R5, R8); `fk_fantasy_league_source` → `source` RESTRICT. `previous_source_league_id` has no foreign key: past seasons are never imported, so its target usually doesn't exist (recorded departure from R3, R31) |
+| `fantasy_league` | PERSIST | `id` BIGINT UNSIGNED AUTO_INCREMENT; `source_code`; `source_league_id`; `season` SMALLINT UNSIGNED; `name` VARCHAR(128); `status` VARCHAR(16) ascii; `season_type` VARCHAR(16) NULL; `total_rosters` TINYINT UNSIGNED; `previous_source_league_id` VARCHAR(64) NULL; 15 settings columns, each `NULL` when not sent (Appendix A §A3): `league_type`, `start_week`, `playoff_week_start`, `last_scored_week`, `trade_deadline_week`, `waiver_type`, `waiver_clear_days`, `reserve_slots`, `taxi_slots`, `league_average_match` TINYINT UNSIGNED; `is_best_ball`, `trades_disabled`, `adds_disabled` BOOLEAN; `waiver_budget`, `waiver_bid_min` MEDIUMINT UNSIGNED. No JSON column | PK (`id`); `uq_fantasy_league_source` (`source_code`, `source_league_id`); `uq_fantasy_league_platform` (`id`, `source_code`), the target for children that must share the league's platform (R5, R8); `fk_fantasy_league_source` → `source` RESTRICT. `previous_source_league_id` has no foreign key: past seasons are never imported, so its target usually doesn't exist (recorded departure from R3, R31) |
 | `platform_user_league` | PERSIST | `source_code`; `source_user_id`; `league_id`; `left_at` DATETIME(3) NULL | PK (`source_code`, `source_user_id`, `league_id`); `fk_platform_user_league_platform_user` (`source_code`, `source_user_id`) → `platform_user` RESTRICT; `fk_platform_user_league_league` (`league_id`, `source_code`) → `fantasy_league` (`id`, `source_code`) CASCADE; `ix_platform_user_league_league` (`league_id`) for the daily job. `left_at` is set when discovery for that league's season no longer returns it: access is kept (retention), synchronization through that user is not (§5.6) |
 | `fantasy_league_scoring_rule` | PERSIST (current) | `league_id`; `stat_key` VARCHAR(48) ascii_bin; `points` DECIMAL(12,4) | PK (`league_id`, `stat_key`); `fk_fantasy_league_scoring_rule_league` → `fantasy_league` CASCADE |
 | `fantasy_league_position` | PERSIST (current) | `league_id`; `slot_index` TINYINT UNSIGNED; `slot_code` VARCHAR(16) ascii | PK (`league_id`, `slot_index`); `fk_fantasy_league_position_league` CASCADE. Renamed from `fantasy_league_roster_slot` so one name doesn't mean two things (R26) |
@@ -136,7 +132,7 @@ Every response is checked by hand-written type guards in `src/modules/platform/s
 
 | Table | Class | Columns | Keys and constraints |
 |---|---|---|---|
-| `fantasy_transaction` | PERSIST (incremental) | `league_id`; `source_transaction_id`; `type`, `status` VARCHAR(16) ascii; `week` TINYINT UNSIGNED NULL; `source_created_at`, `source_status_updated_at` DATETIME(3) NULL; `creator_source_user_id` VARCHAR(64) NULL; `waiver_bid` MEDIUMINT UNSIGNED NULL; `extra` JSON | PK (`league_id`, `source_transaction_id`), so the platform key de-duplicates (no surrogate, one unique key, R32); `fk_fantasy_transaction_league` CASCADE; `fk_fantasy_transaction_creator` (`league_id`, `creator_source_user_id`) → `fantasy_league_member` RESTRICT; `ix_fantasy_transaction_week` (`league_id`, `week`) |
+| `fantasy_transaction` | PERSIST (incremental) | `league_id`; `source_transaction_id`; `type`, `status` VARCHAR(16) ascii; `week` TINYINT UNSIGNED NULL; `source_created_at`, `source_status_updated_at` DATETIME(3) NULL; `creator_source_user_id` VARCHAR(64) NULL; `waiver_bid` MEDIUMINT UNSIGNED NULL. No JSON column: `metadata` and unlisted fields are excluded (Appendix A §A10) | PK (`league_id`, `source_transaction_id`), so the platform key de-duplicates (no surrogate, one unique key, R32); `fk_fantasy_transaction_league` CASCADE; `fk_fantasy_transaction_creator` (`league_id`, `creator_source_user_id`) → `fantasy_league_member` RESTRICT; `ix_fantasy_transaction_week` (`league_id`, `week`) |
 | `fantasy_transaction_roster` | PERSIST | `league_id`; `source_transaction_id`; `roster_id`; `role` ENUM('party','consenter') | PK (all four); `fk_fantasy_transaction_roster_transaction` CASCADE; `fk_fantasy_transaction_roster_team` (`league_id`, `roster_id`) → `fantasy_team` RESTRICT |
 | `fantasy_transaction_player` | PERSIST | `league_id`; `source_transaction_id`; `action` ENUM('add','drop'); `source_player_id`; `roster_id`; `gsis_id` NULL; `team_abbr` NULL | PK (`league_id`, `source_transaction_id`, `action`, `source_player_id`); transaction CASCADE; team (`league_id`, `roster_id`) RESTRICT; player and team-defense RESTRICT; `ck_fantasy_transaction_player_reference` (not both) |
 | `fantasy_transaction_pick` | PERSIST | `league_id`; `source_transaction_id`; `pick_season` SMALLINT UNSIGNED; `pick_round` TINYINT UNSIGNED; `original_roster_id`; `previous_owner_roster_id` NULL; `owner_roster_id` | PK (`league_id`, `source_transaction_id`, `pick_season`, `pick_round`, `original_roster_id`); transaction CASCADE; each of the three roster columns (`league_id`, …) → `fantasy_team` RESTRICT |
@@ -153,12 +149,31 @@ Every response is checked by hand-written type guards in `src/modules/platform/s
 
 **Deletion actions:** a league's child rows cascade from `fantasy_league`, for the later disconnect-and-delete gate; nothing in this slice deletes a league. Platform users and members are never deleted by a sync (`RESTRICT` from their referrers). Canonical `player` and `team` rows are never deleted (ADR-0028), so `RESTRICT` to them never blocks.
 
-### 2.3 Load method
+### 2.3 Load method (R32; ADR-0028 as scoped by ADR-0038)
 
-- **Upsert on the primary key** for every table: `INSERT … ON DUPLICATE KEY UPDATE`, with only data columns in the update list, so unchanged rows are left unwritten and keep `updated_at` (ADR-0028, ADR-0029, R28, R29, R32). Nothing is deleted and re-inserted.
-- **Tables with a second unique key:** `fantasy_league` and `platform_connection` have an `AUTO_INCREMENT` key plus a natural unique key. Their inserts never supply `id`, so only the natural key can collide; the upsert sets `id = LAST_INSERT_ID(id)` to return the existing key. This recorded departure from R32's "avoid" (R31) keeps an 8-byte key in every child row instead of a 80-byte composite (R2, R37). `AUTO_INCREMENT` gaps are expected (R45). `team_source` is seeded once and never upserted.
-- **Rows the platform no longer returns** (a dropped player's slot, a removed co-owner, a scoring key removed from settings, a slot beyond a shrunken bench, a matchup row the platform withdrew): **pending Q1 (§12.3).** Recommended: in the same transaction as the upsert, delete the rows of that league (and week) that are not in the new, fully validated response. Membership rows never take this path: members and user–league links get `left_at`, because other rows reference them.
-- **Atomicity:** each resource refresh is one transaction (R30): lock the league's sync row (`SELECT … FOR UPDATE`), write, record success, commit. A failed validation writes nothing.
+- **Tables whose only unique key is the primary key** (every table except `fantasy_league`, `platform_connection` and `team_source`): `INSERT … ON DUPLICATE KEY UPDATE` on the primary key, with only data columns in the update list. MySQL leaves a row whose values are unchanged unwritten (affected rows 0), so `updated_at` moves only on a real change and the counts show what changed (ADR-0029, R28, R29, R32). Nothing is deleted and re-inserted.
+- **Tables with more than one unique key:** `fantasy_league` (primary key `id`, `uq_fantasy_league_source`, `uq_fantasy_league_platform`) and `platform_connection` (primary key `id`, `uq_platform_connection_account`). Never `ON DUPLICATE KEY UPDATE` (R32; the owner rejected an exception, 2026-12-01). They are written by explicit insert and update, the pattern `player_source` and `game_source` already use:
+  1. Inside the resource's transaction, a locking read on the natural key: `SELECT id, … FROM fantasy_league WHERE source_code = ? AND source_league_id = ? FOR UPDATE` (for a connection: `WHERE user_id = ? AND source_code = ? AND source_user_id = ?`).
+  2. No row: `INSERT` without `id`; the new key is the statement's insert ID.
+  3. A row: `UPDATE … WHERE id = ?` (a connection also `AND generation = ?`, §5.6). An update that sets the current values changes nothing, so the row's timestamps stay.
+  4. **Concurrency:** two first imports of the same league (two accounts, or two requests) can both find no row. The locking read takes a gap lock on `uq_fantasy_league_source`, so the second `INSERT` waits, and InnoDB ends the pair with a deadlock (error 1213) or, once the first commits, a duplicate key (1062) on the natural key. Either error rolls the whole transaction back, and it is retried once from step 1, which then finds the row and updates it. A duplicate on any other key, or a second failure, is logged as `platform.error`, and the resource keeps its last good data. Coalescing of identical platform calls (ADR-0033) makes this rare within one process.
+  5. `AUTO_INCREMENT` gaps from rolled-back inserts are expected (R45).
+- `team_source` is seeded once by the migration and never written by a sync. `INSERT IGNORE` is never used.
+- **Removing obsolete rows** ([ADR-0038](../design/decisions/ADR-0038-scope-adr-0028-to-the-nflverse-pipeline-and-remove-obsolete-platform-cache-rows-after-a-validated-response.md)): only after the whole response for the scope has passed validation, and in the same transaction as its upsert.
+
+| Table | Scope | A row the validated response no longer contains |
+|---|---|---|
+| `fantasy_league_scoring_rule` | League | Deleted |
+| `fantasy_league_position` | League | Deleted (`slot_index` beyond the new length) |
+| `fantasy_team_co_owner`, `fantasy_roster_slot` | League (all rosters) | Deleted |
+| `fantasy_matchup_team`, `fantasy_matchup_slot` | League and week, while the week is not final | Deleted |
+| The same, once the week is final | League and week | Kept; logged as `platform.anomaly` (historical record) |
+| `fantasy_transaction` and its four child tables | League and week | Kept; logged as `platform.anomaly` (historical record) |
+| `fantasy_league_member`, `platform_user_league` | League; connection and season | Kept, with `left_at` set (§5.6) |
+| `fantasy_team`, `fantasy_league`, `platform_user` | — | Kept; an absent team is logged as `platform.anomaly` |
+| `fantasy_league_sync`, `fantasy_league_capability`, `platform_nfl_state` | — | Metadata; upserted only |
+
+- **Atomicity:** each resource refresh is one transaction (R30): lock the league's sync row (`SELECT … FOR UPDATE`), write, remove, record success, commit. A failed validation writes and removes nothing.
 - **Referenced members first:** before a roster or transaction write, any owner, co-owner or creator ID without a member row triggers one members read for that league (only then). An ID still missing afterwards gets a minimal `platform_user` and member row with `left_at` set, and is logged as an anomaly. The write never drops the reference.
 
 ### 2.4 Access paths and indexes (R24, R25, R6)
@@ -227,7 +242,7 @@ The v1.0 indexes `fantasy_league (season)`, `fantasy_matchup_team (league_id, we
 
 ### 5.2 Roster reconciliation
 
-One transaction per league: lock the `rosters` sync row; ensure referenced members (§2.3); upsert `fantasy_team` (owner, standings), `fantasy_team_co_owner` and `fantasy_roster_slot`; remove co-owner and slot rows absent from the response (Q1); record success on `rosters` and `standings`.
+One transaction per league: lock the `rosters` sync row; ensure referenced members (§2.3); upsert `fantasy_team` (owner, standings), `fantasy_team_co_owner` and `fantasy_roster_slot`; remove co-owner and slot rows absent from the validated response (ADR-0038, §2.3); record success on `rosters` and `standings`.
 
 ### 5.3 Transaction-driven invalidation
 
@@ -243,7 +258,8 @@ Blocking, in order: NFL state → discovery for the current season → for each 
 - re-read **every** week from the league's first week up to the current week, **finalized or not**, for matchups (team points, lineups, per-player points);
 - re-read every week's transactions;
 - upsert, so an unchanged week writes nothing and a correction updates only the changed rows (`updated_at` shows when) and is logged as `platform.correction` with league, week and counts;
-- set `is_final` for weeks before the current `leg` (or all weeks once the league is `complete`).
+- set `is_final` for weeks before the current `leg` (or all weeks once the league is `complete`);
+- never remove a final week's rows or any transaction: a row missing from a later read is kept and logged as `platform.anomaly` (ADR-0038).
 
 Bounded cost: about 2 × 18 requests per league a day, once a day, inside the 600-a-minute limit. No additional polling. Skipped entirely while `SLEEPER_LIVE_ENABLED=false` (logged).
 
@@ -339,12 +355,14 @@ type FantasyLeague {
 
 type LeagueSettingsResult { freshness: ResourceFreshness!  data: LeagueSettings }   # data null = unavailable
 type LeagueSettings {
-  totalRosters: Int  seasonType: String  playoffWeekStart: Int  waiverType: Int  waiverBudget: Int
-  tradeDeadline: Int  reserveSlots: Int  taxiSlots: Int  startWeek: Int
+  totalRosters: Int!  seasonType: String  leagueType: Int  bestBall: Boolean
+  startWeek: Int  playoffWeekStart: Int  lastScoredWeek: Int
+  tradeDeadlineWeek: Int  tradesDisabled: Boolean  addsDisabled: Boolean
+  waiverType: Int  waiverBudget: Int  waiverBidMin: Int  waiverClearDays: Int
+  reserveSlots: Int  taxiSlots: Int  leagueAverageMatch: Int
   positions: [String!]!                 # ordered roster_positions
-  scoring: [ScoringRule!]!              # every key as sent
-  extraSettingsJson: String!            # unmodeled settings, JSON text
-}
+  scoring: [ScoringRule!]!              # every key as sent (pending Q2, §12.5)
+}                                       # null = not sent; codes as sent, meanings in Appendix A §A3
 type ScoringRule { statKey: String!  points: Float! }
 
 type LeagueMembersResult { freshness: ResourceFreshness!  data: [LeagueMember!] }
@@ -406,7 +424,7 @@ type Mutation {
 }
 ```
 
-IDs: `FantasyLeague.id` is the database key; `FantasyTeam.id` is `<league id>:<roster id>`; `LeagueTransaction.id` is `<league id>:<source transaction id>`. Provider vocabularies (`status`, `type`, `slotCode`) stay `String`, documented as "as sent".
+v1.3 removed `extraSettingsJson`: no unmodeled settings are stored (Appendix A). IDs: `FantasyLeague.id` is the database key; `FantasyTeam.id` is `<league id>:<roster id>`; `LeagueTransaction.id` is `<league id>:<source transaction id>`. Provider vocabularies (`status`, `type`, `slotCode`) stay `String`, documented as "as sent".
 
 ### 6.2 States (PI-R15)
 
@@ -453,7 +471,7 @@ Mutation failures are `GraphQLError`s with `extensions.code`: `BAD_INPUT`, `NOT_
 
 ## 7. Structured logging
 
-`src/lib/log.ts` (built): `logEvent(event, fields)` writes one JSON line through `console`. Never tokens, headers, usernames or payloads. Events: `graphql.operation`, `sleeper.call` (resource, outcome, status, attempts, retried, ms), `platform.cache` (resource, fresh/stale/miss/cooldown), `platform.sync` (job, leagues, ms, outcome, rows changed, unresolved, invalidations), `platform.correction`, `platform.anomaly`, `platform.error`. No metrics tables.
+`src/lib/log.ts` (built): `logEvent(event, fields)` writes one JSON line through `console`. Never tokens, headers, usernames or payloads. Events: `graphql.operation`, `sleeper.call` (resource, outcome, status, attempts, retried, ms), `platform.cache` (resource, fresh/stale/miss/cooldown), `platform.sync` (job, leagues, ms, outcome, rows changed, unresolved, invalidations), `platform.correction`, `platform.anomaly`, `platform.unmapped_field` (field paths only), `platform.error`. No metrics tables.
 
 ## 8. Frontend contract (documented; no screens in this slice)
 
@@ -472,12 +490,12 @@ Built per [player explorer spec](ff-player-explorer-spec.md) §6.1 and §9.1. Re
 | # | Task (tracker) | Repo | Depends on | Done when | Verified by |
 |---|---|---|---|---|---|
 | 1–2 | F04 headshots | backend, frontend | — | Built | Coverage query; manual check |
-| 3 | Migration 0018 + models (2.1.04) | backend | approval | §2 as approved | **Extended schema check**: `ALL_TABLES` and the foreign-key count include the 21 tables; required composite foreign keys listed; every constraint named per §2.1; no `_ibfk_` names; every new table has database-set `created_at`/`updated_at`; `job_run.kind` still `NOT NULL`; provider ID columns `VARCHAR(64) ascii_bin`; `team_abbr` columns match `team`; strict `sql_mode` asserted (R46) |
+| 3 | Migration 0018 + models (2.1.04) | backend | approval | §2 as approved | **Extended schema check**: `ALL_TABLES` and the foreign-key count include the 21 tables; required composite foreign keys listed; every constraint named per §2.1; no `_ibfk_` names; every new table has database-set `created_at`/`updated_at`; `job_run.kind` still `NOT NULL`; provider ID columns `VARCHAR(64) ascii_bin`; `team_abbr` columns match `team`; strict `sql_mode` asserted (R46); **no `JSON` column in a platform table** (R9); the existing R32 source check extended to `fantasy_league` and `platform_connection` (no `ON DUPLICATE KEY UPDATE`; no `INSERT IGNORE` anywhere) |
 | 4 | Identity resolution (2.1.08) | backend | 3 | PI-T06 | mapped, unresolved, conflicting, DEF alias, legacy codes; re-resolution after a mapping arrives |
 | 5 | Sleeper client + validation (2.1.05) | backend | — | Built and fixture-verified | 25 fixture tests |
-| 5b | Client corrections from v1.2 | backend | 5 | 401/403 → `FORBIDDEN`; `players: null` kept as "not supplied"; ID length 64 | fixture tests |
-| 6 | Normalize, import, connect, discovery (2.1.05) | backend | 3–5b | PI-T01–T05; prioritized import | fixture integration tests incl. **discovery reconciliation** (`left_at` set and cleared, other seasons untouched) |
-| 7 | Refresh, reconciliation, invalidation, health, daily job (2.1.09) | backend | 6 | PI-T04, PI-T09, PI-T10 | **idempotency** (second identical sync writes nothing; `updated_at` unchanged); **co-owner and member reconciliation**; **independent roster/standings freshness**; invalidation guard; cooldown; **finalized-week corrections** (changed points after `is_final` are updated and logged); partial and failed responses keep last good data |
+| 5b | Client corrections from v1.2 and v1.3 | backend | 5 | 401/403 → `FORBIDDEN`; `players: null` kept as "not supplied"; ID length 64; league `settings` parsed into the 15 mapped fields, no pass-through object; transaction `extra` removed; `team_name` rejected when too long, never truncated (built code slices it to 64); a `null` scoring value rejected, not dropped; unmapped field paths reported for logging | fixture tests, one per mapped field and one per exclusion rule |
+| 6 | Normalize, import, connect, discovery (2.1.05) | backend | 3–5b | PI-T01–T05; prioritized import | fixture integration tests incl. **discovery reconciliation** (`left_at` set and cleared, other seasons untouched); **field mapping** (each mapped field fixture → column; excluded and unlisted fields not stored, unlisted paths logged; a wrong-typed mapped field writes nothing); **concurrent first import** of one league from two connections (one row; deadlock or duplicate retried once) |
+| 7 | Refresh, reconciliation, invalidation, health, daily job (2.1.09) | backend | 6 | PI-T04, PI-T09, PI-T10 | **idempotency** (second identical sync writes nothing; `updated_at` unchanged); **obsolete-row removal** (a dropped player, co-owner, scoring key or position removed in the same transaction; a failed or malformed response removes nothing; final weeks and transactions never removed); **co-owner and member reconciliation**; **independent roster/standings freshness**; invalidation guard; cooldown; **finalized-week corrections** (changed points after `is_final` are updated and logged); partial and failed responses keep last good data |
 | 8 | GraphQL + authorization (2.1.04, 2.1.10) | backend | 6–7 | PI-T07, PI-T08 | GraphQL tests with two accounts: direct, nested and mutation isolation (`NOT_FOUND`); `ACTIVE` vs `RETAINED` access; disconnect/reconnect generation guard; completeness, identity and freshness reported independently; multi-connection discovery with one failing connection; capability states before and after observation |
 | 9 | Logging | backend | 5–7 | §7 events, no secrets | log helper tests; inspected output |
 | 10 | Verification and reconciliation (2.1.14) | all | 1–9 | PI-T01–T10 fixture-verified; PI-T11 blocked until permission | independent review; `npm audit`; doc check |
@@ -485,22 +503,22 @@ Built per [player explorer spec](ff-player-explorer-spec.md) §6.1 and §9.1. Re
 **Progress, 2026-12-01** (kept here only until GitHub Issues are in use):
 - Tasks 1–2 (F04) are built on branch `f04-player-headshots` (backend `dba9945` and `1e84ebc`, frontend `497ecf8`), and the automated checks pass. Still to verify: the database coverage query and the manual check in the app (local MySQL was down).
 - Task 5 is built and fixture-verified on backend branch `platform-sleeper-client` (`e517ff1`), with 25 fixture tests. It includes the structured log helper from task 9.
-- Task 5b and tasks 3, 4 and 6–8 wait for the owner's approval of §2, §6 and Q1.
+- Task 5b and tasks 3, 4 and 6–8 wait for the owner's approval of §2, §6, Appendix A and Q2.
 - Nothing is merged or pushed.
 
 Every task reports implemented, fixture-verified, live-verified, accepted and deployed separately. Live verification is blocked by D-018 until the owner records permission.
 
 ## 11. Points for the owner's technical approval
 
-**Owner's answers, 2026-12-01:** items 1, 4, 5, 6, 8 and 9 approved (item 4: hand-written validation). Items 2 (schema) and 3 and 7 (GraphQL contract and error shape) pending the owner's review; revised in v1.2 (§12).
+**Owner's answers, 2026-12-01:** items 1, 4, 5, 6, 8 and 9 approved (item 4: hand-written validation). Items 2 (schema) and 3 and 7 (GraphQL contract and error shape) pending the owner's review; revised in v1.2 (§12) and v1.3 (§12.4).
 
 1. **Shared league storage** (§2): approved.
-2. **Schema** (§2), revised in v1.2.
+2. **Schema** (§2) and **field mapping** (Appendix A), revised in v1.3.
 3. **Another account's league reads as not found** (§6.5).
 4. **No validation library**: approved.
 5. **Sleeper players map** for labels only: approved.
 6. **Undocumented but returned fields**: approved; reported `UNKNOWN` until observed (§6.4).
-7. **GraphQL contract** (§6), revised in v1.2.
+7. **GraphQL contract** (§6), revised in v1.3.
 8. **F04 headshots** through `next/image`: approved.
 9. **Execution plan** (§10) and `SLEEPER_LIVE_ENABLED=false`: approved.
 
@@ -512,7 +530,7 @@ Every task reports implemented, fixture-verified, live-verified, accepted and de
 |---|---|---|
 | D1 | `job_run` ALTER dropped `NOT NULL` (migration 0015 line 35 declares `… NOT NULL`) | ALTER repeats `NOT NULL` |
 | D2 | Polymorphic `platform_sync_state.scope_id` had no foreign key (R3, R4, R8) | Split: `fantasy_league_sync` with a cascading foreign key; connection state on `platform_connection` |
-| D3 | Delete-and-reinsert roster replacement reset `created_at`/`updated_at` on unchanged rows (ADR-0029 intent, R28) and contradicted ADR-0028's upsert method | Upsert on the primary key everywhere; removal of absent rows pending Q1 |
+| D3 | Delete-and-reinsert roster replacement reset `created_at`/`updated_at` on unchanged rows (ADR-0029 intent, R28) and contradicted ADR-0028's upsert method | Upsert on the primary key everywhere; removal of absent rows per ADR-0038 (v1.3) |
 | D4 | Surrogate team and transaction keys let child rows point at another league's team (R8) | Natural keys (`league_id`, `roster_id`) and (`league_id`, `source_transaction_id`); every child uses composite foreign keys |
 | D5 | `fantasy_team_manager` stored owner and co-owners in one table, with no rule of one owner per team and no reconciliation of removed co-owners | Owner is a `fantasy_team` column (structurally one); co-owners in `fantasy_team_co_owner`, reconciled with each roster read |
 | D6 | `platform_user_league` never recorded leagues that discovery stopped returning, so access and synchronization rights were indistinguishable | `left_at`; access levels `ACTIVE` / `RETAINED` / `NONE` (§5.6) |
@@ -536,16 +554,15 @@ Every task reports implemented, fixture-verified, live-verified, accepted and de
 
 | Item | Reason |
 |---|---|
-| `AUTO_INCREMENT` keys on `fantasy_league` and `platform_connection` alongside a natural unique key | Short durable key for many children (R2, R37); upsert can only collide on the natural key because `id` is never supplied; gaps expected (R45). Recorded departure from R32 (R31) |
+| `AUTO_INCREMENT` keys on `fantasy_league` and `platform_connection` alongside a natural unique key | Short durable key for many children (R2, R37); gaps expected (R45). Since v1.3 written by explicit insert and update, so R32 holds without exception (§2.3) |
 | `gsis_id` / `team_abbr` stored next to `source_player_id` | R36 (store the master key) plus ADR-0024 (keep the original ID when unresolved); provenance is a PRD requirement |
-| `extra_settings` and transaction `extra` as JSON | Opaque copies of unmodeled platform fields, never queried; kept as sent per PI-R04. Recorded departure from R9 (R31) |
 | `previous_source_league_id` without a foreign key | Its target is a past-season league, which is never imported |
 | `week = 0` for non-weekly sync rows | Keeps the key `NOT NULL` (R42) |
 | `team_source` as a new mapping table | No team-level provider mapping exists; it mirrors `player_source` and `game_source` (ADR-0023). Franchise grouping stays on `team.team_id`. Not a duplicate |
 | `NOT_FOUND` for another account's league | As proposed in v1.0 |
 | Text columns inherit the database character set | Existing convention; the database charset script is the schema review's open item O10 b, not changed here |
 
-### 12.3 Needs the owner's decision: Q1
+### 12.3 Q1 — answered by the owner, 2026-12-01: Option A ([ADR-0038](../design/decisions/ADR-0038-scope-adr-0028-to-the-nflverse-pipeline-and-remove-obsolete-platform-cache-rows-after-a-validated-response.md))
 
 **Does ADR-0028's "no load statement deletes rows" constraint cover platform caches?**
 
@@ -554,3 +571,24 @@ Every task reports implemented, fixture-verified, live-verified, accepted and de
 - **Option A (recommended):** a new ADR scoping ADR-0028 to the nflverse pipeline. Platform caches upsert, then delete the rows the platform's latest fully validated response no longer contains, in the same transaction. Membership and user–league rows use `left_at` instead. Simple reads, correct current data, unchanged rows keep their timestamps.
 - **Option B:** ADR-0028 applies to platform tables too. No sync deletes rows: absent rows get a `removed_at` column, every read filters on it, and a quarterly job purges them. Works, but adds a column and a filter to six tables, and keeps removed players in the tables for up to three months.
 - **Impact:** A adds one ADR and no schema change beyond §2. B adds `removed_at` to `fantasy_team_co_owner`, `fantasy_roster_slot`, `fantasy_matchup_slot`, `fantasy_league_scoring_rule`, `fantasy_league_position` and `fantasy_matchup_team`, plus a quarterly platform purge job.
+
+### 12.4 Owner decisions of 2026-12-01 (second round) and the v1.3 changes
+
+| Decision | Change in v1.3 |
+|---|---|
+| **Q1: A.** ADR-0028 scoped to the nflverse pipeline; platform caches remove obsolete rows after a fully validated response, preserving unchanged rows, timestamps, historical records and `left_at` | [ADR-0038](../design/decisions/ADR-0038-scope-adr-0028-to-the-nflverse-pipeline-and-remove-obsolete-platform-cache-rows-after-a-validated-response.md); §2.3 removal table; §5.2, §5.5; task 7 tests |
+| **R32 exception rejected.** Explicit inserts and updates with concurrency safeguards | §2.3: locking read, insert or update, one retry on deadlock or duplicate; the `LAST_INSERT_ID(id)` upsert removed; schema check extended (task 3); concurrency test (task 6) |
+| **R9 exception rejected.** Field-by-field mapping; relevant fields normalized, the rest excluded; no JSON, key-value or EAV substitute | [Appendix A](ff-platform-integration-spec-sleeper-field-mapping.md); `fantasy_league.extra_settings` and `fantasy_transaction.extra` removed; 15 typed settings columns; GraphQL `extraSettingsJson` removed and 8 settings fields added; validator corrections (task 5b); mapping tests (task 6) |
+
+Found while doing this (confirmed against the built client `e517ff1`): the validator truncates `team_name` to 64 characters, drops `null` scoring values, and passes league `settings` and transaction `metadata` through untyped. Each contradicts the mapping rules; all four are in task 5b.
+
+Concerns, not defects: Appendix A's evidence for undocumented keys is a 2023 community capture, so the key lists are re-checked against fixtures from real responses once permission exists. Sleeper's `league_season` "flips in December", before the NFL season ends; discovery uses `season`, which is right in season, and is revisited before the offseason rollover.
+
+### 12.5 Needs the owner's decision: Q2
+
+**How do ADR-0031 and PRD requirement PI-R04 apply now that JSON storage is rejected?**
+
+- **Why it matters:** ADR-0031 says "relevant fields the app doesn't model … are kept" and "unsupported custom settings are kept as the platform sent them". PI-R04's acceptance says "unknown keys are preserved as sent". A key Sleeper adds later can't be kept without a JSON or key-value column, which the owner has ruled out. ADR-0031 has no Implementation started line, so it can be revised in place; PI-R04 is an approved requirement.
+- **Option A (recommended):** every scoring key and every roster position is kept as sent, as rows (`fantasy_league_scoring_rule`: one rule per row, one value of one type and one meaning, points per unit of a stat; not a catch-all). Every other field is mapped or excluded per Appendix A; a field outside it is not stored, is logged by name, and is mapped later by a spec change. ADR-0031's two bullets and PI-R04's acceptance are reworded to say this.
+- **Option B:** scoring keys are also limited to a documented list: a seeded reference table of Sleeper stat codes with a foreign key from each rule. An unlisted scoring key is not stored; the league's scoring is reported as incomplete and the key logged. Same rewording, and PI-R04 no longer keeps every scoring key.
+- **Impact:** A changes no table in §2. B adds one reference table (64 seeded codes), a foreign key, an `incomplete` flag on scoring in GraphQL, and a seed update whenever Sleeper adds a stat.
