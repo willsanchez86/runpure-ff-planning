@@ -1,6 +1,6 @@
 # System Design — Fantasy Workbench (Runpure FF)
 
-**Status:** Draft v2.12 · **Owner:** William Sanchez · **Date:** 2026-12-01
+**Status:** Draft v2.13 · **Owner:** William Sanchez · **Date:** 2026-12-01
 **Purpose:** how the system is put together: components, boundaries, data flow, and how the multi-user guardrail is met. Each choice is decided in an ADR (`design/decisions/`); this document puts them in one picture and cites them inline. It decides nothing itself.
 **Inputs:** PRDs (`prds/`), [`specs/ff-data-etl-storage-spec.md`](../specs/ff-data-etl-storage-spec.md), decision log [`design/architecture-decisions.md`](architecture-decisions.md). The change log is at the end (§12).
 
@@ -163,7 +163,7 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 | Weekly team snapshots and league-settings snapshots (later phase; the Overview's historical-snapshots term) | Platform connections, recorded for Lineup management and Trades; not part of the Sleeper slice (owner, 2026-12-01) | MySQL, append-only history with capture timestamps |
 
 **API** (ADR-0014 to ADR-0017):
-- One GraphQL endpoint over public HTTPS. CORS allows only the frontend's origin. Every request carries a Firebase ID token in the `Authorization` header, and a request without a valid token is rejected.
+- One GraphQL endpoint over public HTTPS. CORS allows only the frontend's origin. Every request carries a Firebase ID token in the `Authorization` header, and a request without a valid token is rejected. Planned exception (E09, not yet built): calls from the MCP server carry a backend token obtained by token exchange instead, never the caller's own token (ADR-0039); the browser path is unchanged.
 - The schema is written code-first with Pothos, printed to `schema.graphql` and committed. The frontend generates its types with GraphQL Code Generator.
 - Only operations the web app registered at build time are accepted (persisted operations). Lists are paginated with caps, request bodies are capped, and requests are rate-limited.
 - Changes are additive. A field is marked `@deprecated` before it's removed, and CI fails on breaking schema changes.
@@ -261,6 +261,7 @@ The open register — distinct from §9's *accepted* trade-offs. Each item names
 
 ## 12. Change log
 
+- **v2.13 (2026-12-01):** ADR-0039: the planned E09 MCP server reaches the backend with exchanged tokens; the browser's Firebase ID-token path is unchanged (API section).
 - **v2.12 (2026-12-01):** ADR-0031 revised in place: explicit field mapping with no JSON or key-value storage; every scoring key and lineup position kept as rows, uninterpretable scoring keys flagged (league storage row).
 - **v2.11 (2026-12-01):** ADR-0038: ADR-0028's load rules apply to the nflverse pipeline; platform cache tables remove obsolete rows after a fully validated response (decisions table, league storage row).
 - **v2.10 (2026-12-01):** the owner's Sleeper integration decisions (ADR-0031 to ADR-0037): platform connections component and the Sleeper API in the diagram; per-resource freshness limits replace the 15-minute league target for the Sleeper slice, live tier deferred; guardrail rows 4, 5 and 8 say how platform connections meet them; decisions table, data ownership, error handling, egress, pre-deployment list, risk register and growth triggers (shared rate-limit store, post-deployment monitoring target) updated.
