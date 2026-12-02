@@ -86,7 +86,7 @@ flowchart LR
   be["Express GraphQL API"]
 
   next -->|"HTML, JS, CSS"| browser
-  shell -->|"Google sign-in"| fb
+  shell -->|"Google or email-link sign-in"| fb
   api -->|"GraphQL + ID token<br/>persisted hash"| be
 ```
 
@@ -114,7 +114,8 @@ No `innerHTML` rendering, no manual focus/caret preservation (React reconciliati
 | Any unknown URL | Not-found page (HTTP 404) | `app/not-found.tsx`, following the common 404 pattern (owner, 2026-11-29): inside the normal app shell (nav + top bar, behind the same sign-in guard), heading "Page not found", "If you typed the address, check it's correct. If you followed a link, the page may have moved.", and links to Players and NFL scores and schedule |
 | `/players` | Player list (+ card, compare, columns overlays) | `?team=XXX` applies the team filter (the NFL screen links here) |
 | `/nfl` | Scores and schedule | |
-| `/sign-in` | Sign-in | The only route that renders signed out |
+| `/sign-in` | Sign-in | Renders signed out |
+| `/sign-in/email` | Finish an email link | Renders signed out. Proposed ([accounts spec](ff-accounts-and-sign-in-spec.md) §6.3) |
 
 **Screen states.** Every data screen implements the brief's seven states; the foundation provides the shared pieces:
 

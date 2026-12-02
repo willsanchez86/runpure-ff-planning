@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-02 · **Version:** v0.2 · **Status:** Proposed. Written by Claude for owner review; no code is written from it until the owner approves it. The decisions in §0.1 are the owner's; everything in §0.2 is proposed.
+**Date:** 2026-12-02 · **Version:** v0.3 · **Status:** Proposed. Written by Claude for owner review; no code is written from it until the owner approves it. The decisions in §0.1 are the owner's; everything in §0.2 is proposed.
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -318,14 +318,13 @@ Existing checks must also pass: backend lint, typecheck, test and audit; fronten
 
 ## 9. Build order
 
-1. **Backend 1:** migration 0019, renames and the text user ID, with the platform tests passing.
-2. **Backend 2:** identity, gate and `signIn`; regenerate `schema.graphql`.
-3. **Frontend 1:** pull the schema, add the `SignIn` operation, and copy the stored operations to the backend in the same change set.
-4. **Frontend 2:** session states, retries, 401 and 403 handling, cache clearing.
-5. **Frontend 3:** the screens of §6.
-6. **Verify:** A1–A14, including real sign-in. Then the Sleeper screens' design starts.
+Step-by-step, with files and tests: [implementation checklist](ff-accounts-and-sign-in-spec-implementation-checklist.md).
 
-The backend ships before the frontend (ADR-0016). Frontend 3 can be built at the same time as the backend, against the sample source.
+1. **Backend:** B1 database and renames, then B2 the sign-in call.
+2. **Frontend:** F1 contract, F2 session, F3 screens. F3 can start at once on sample data.
+3. **Verify:** real sign-in and A1–A14.
+
+The backend ships before the frontend (ADR-0016).
 
 ## 10. Deferred
 

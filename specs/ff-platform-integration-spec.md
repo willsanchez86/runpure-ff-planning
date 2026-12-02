@@ -279,7 +279,7 @@ Bounded cost: about 2 × 18 requests per league a day, once a day, inside the 60
 - **Generation guard:** every connection-state write is `… WHERE id = ? AND generation = ?`, so an in-flight import that started under an earlier generation can't reactivate the connection or record success on it. Shared league rows may still be written by that in-flight call; they are correct data, and other accounts may rely on them.
 - **Reconnect** `reconnectPlatform(id)`: re-reads `/user/{source_user_id}` (stable ID), sets `active`, `generation + 1`, clears `disconnected_at`, runs §5.4. Within 60 s of the last attempt it returns the current state without calls.
 - **Shared leagues:** a league reached by several accounts is stored once. Freshness is computed per viewer: data refreshed by another account's active connection is still `NOT_CURRENT` for a `RETAINED` viewer.
-- **Dev bypass user** (`AUTH_MODE=disabled`, id 0, no `users` row) can't connect: `ACCOUNT_REQUIRED`. Foreign keys are not relaxed.
+- **Dev bypass user** (`AUTH_MODE=disabled`, id 0, no `users` row; the id becomes `local-dev` in the [accounts spec](ff-accounts-and-sign-in-spec.md) §4.4, Proposed) can't connect: `ACCOUNT_REQUIRED`. Foreign keys are not relaxed.
 
 ### 5.7 Health (per connection)
 

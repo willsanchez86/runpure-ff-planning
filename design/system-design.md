@@ -60,7 +60,7 @@ Purple: the backend process · Gray: outside services, the database, the browser
 | Component | What it does | Decided in |
 |---|---|---|
 | Next.js frontend | The screens. Calls the backend directly from the browser, with the user's Firebase ID token on every request | ADR-0002, ADR-0014 |
-| Firebase Authentication | Sign-in (Google + passwordless email link). The backend verifies each ID token with the Firebase Admin SDK | ADR-0015, ADR-0021 |
+| Firebase Authentication | Sign-in (Google + passwordless email link). The backend verifies each ID token with the Firebase Admin SDK; the first sign-in creates the account | ADR-0015, ADR-0021, ADR-0040 |
 | Express backend | One always-on Node process, built as a layered modular monolith (routes, middleware, controllers/resolvers, services, models). Holds the API, the pipeline, its scheduler and the backfill command | ADR-0008 |
 | GraphQL endpoint | GraphQL Yoga mounted on Express; schema written code-first with Pothos; only the web app's registered queries are accepted; per-request DataLoaders batch lookups | ADR-0017, ADR-0016 |
 | Pipeline | Streams nflverse CSV files, maps columns by hand, loads staging tables and swaps each piece in one transaction | ADR-0006, ADR-0009, ADR-0012; ETL spec |
@@ -73,7 +73,7 @@ Purple: the backend process · Gray: outside services, the database, the browser
 
 1. At 06:00 Eastern each day, the scheduler starts an ingest run. It checks each nflverse file's published version against the ledger and loads only changed pieces, marking each piece's ledger row in the same transaction as its swap (ADR-0006; ETL spec §5, §9).
 2. Each piece streams into a staging table and replaces the live rows in one transaction; the ledger and `job_run` record the result (ETL spec §5.3).
-3. The browser signs in with Firebase and sends GraphQL queries with the ID token. The backend verifies the token, resolves the query through services and models with hand-written SQL, and returns only the fields asked for (ADR-0014, ADR-0015, ADR-0017, ADR-0010).
+3. The browser signs in with Firebase and sends the backend one sign-in call, which creates the account if it's new and records the sign-in (ADR-0040, ADR-0041). It then sends GraphQL queries with the ID token. The backend verifies the token, resolves the query through services and models with hand-written SQL, and returns only the fields asked for (ADR-0014, ADR-0015, ADR-0017, ADR-0010).
 4. Fantasy points are calculated in the app for the scoring format the user selects; they are never stored (ADR-0007).
 5. Operators read run history through the GraphQL fields `pipelineRuns` and `ingestLedger` (ADR-0017).
 

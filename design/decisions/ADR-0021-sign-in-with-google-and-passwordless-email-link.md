@@ -37,7 +37,7 @@ Rejected implicitly by the passwordless choice: it adds password reset flows and
 
 ## Consequences
 
-**Easier:** no password storage, reset flows or complexity rules — ever; invitees need only an inbox; both flows share the ID-token verification path already built (ADR-0015).
+**Easier:** no password storage, reset flows or complexity rules — ever; anyone needs only an inbox; both flows share the ID-token verification path already built (ADR-0015).
 **Harder / to revisit:**
 - Email-link sign-in depends on deliverability: Firebase's sign-in emails must not land in spam; the action-URL domain has to be on the Firebase authorized-domains list in every environment.
 - A user who opens the link on a different device or browser than the one that requested it must re-enter the email; Firebase needs it to finish sign-in.
