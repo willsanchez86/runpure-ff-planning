@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-01 (owner decision D-021, in the Sleeper integration brief; database audit accepted 2026-11-29) · recorded 2026-12-01
+**Implementation started:** 2026-12-01 (dated to the first implementing commit; added under the owner's standing authorization of 2026-11-17, reviewed in the planning PR; runpure-ff-backend branch platform-sleeper-client: identity resolution, commit e4de325)
 **Deciders:** William Sanchez
 **Rules out:** name-only player matching
 

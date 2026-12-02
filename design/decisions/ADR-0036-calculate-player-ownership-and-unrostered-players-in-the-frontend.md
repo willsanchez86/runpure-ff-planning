@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-01 (owner decision in the Sleeper integration brief) · recorded 2026-12-01
+**Implementation started:** 2026-12-01 (dated to the first implementing commit; added under the owner's standing authorization of 2026-11-17, reviewed in the planning PR; runpure-ff-backend branch platform-sleeper-client: GraphQL contract reporting collection, identity and freshness separately, with no availability query, commit 3a5266b)
 **Deciders:** William Sanchez
 **Rules out:** availability table
 

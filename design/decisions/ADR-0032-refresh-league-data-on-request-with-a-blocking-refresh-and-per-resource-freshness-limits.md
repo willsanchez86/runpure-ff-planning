@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-01 (owner decisions in the Sleeper integration brief) · recorded 2026-12-01
+**Implementation started:** 2026-12-01 (dated to the first implementing commit; added under the owner's standing authorization of 2026-11-17, reviewed in the planning PR; runpure-ff-backend branch platform-sleeper-client: refresh service and daily history job, commit 4c392a0)
 **Deciders:** William Sanchez
 **Rules out:** stale-while-revalidate; continuous polling
 

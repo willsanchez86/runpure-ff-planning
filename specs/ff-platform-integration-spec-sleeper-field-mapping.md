@@ -284,3 +284,5 @@ Every meaning or shape below rests on inference or the 2023 capture. Each is che
 | 18 | Roster `players` / `starters` `null` | Occurs only before or during the draft | Unverified |
 | 19 | Excluded `settings.last_report` | Meaning; confirm no requirement needs it | Unverified |
 | 20 | Settings, scoring and metadata key lists | Current key sets match the 2023 capture; new keys reported by `platform.unmapped_field` | Unverified |
+| 21 | Matchup `points`, `custom_points`, `starters_points`, `players_points` | At most 2 decimals as sent (a floating-point artifact such as 98.34000000000002 would reject the week, since values are never rounded) | Unverified |
+| 22 | `settings.trade_deadline`, `taxi_deadline` | Values above 22 (the inferred "no deadline" values): the approved week range 0–22 rejects them; confirm the range at fixture verification | Unverified |

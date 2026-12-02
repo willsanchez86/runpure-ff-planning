@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-01 (owner decisions in the Sleeper integration brief) · recorded 2026-12-01
+**Implementation started:** 2026-12-01 (dated to the first implementing commit; added under the owner's standing authorization of 2026-11-17, reviewed in the planning PR; runpure-ff-backend branch platform-sleeper-client: migration 0018, commit 376f165)
 **Revised:** 2026-12-01, in place, at the owner's direction (not finalized): the first version kept "relevant fields the app doesn't model" and "unsupported custom settings" as the platform sent them. After the owner ruled out JSON and key-value storage (schema principle R9) and answered the implementation spec's question Q2, every field is mapped or explicitly excluded, and every scoring key and lineup position is kept as sent in normalized rows.
 **Deciders:** William Sanchez
 **Rules out:** raw response archive

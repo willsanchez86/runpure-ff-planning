@@ -511,7 +511,14 @@ Built per [player explorer spec](ff-player-explorer-spec.md) §6.1 and §9.1. Re
 **Progress, 2026-12-01** (kept here only until GitHub Issues are in use):
 - Tasks 1–2 (F04) are built on branch `f04-player-headshots` (backend `dba9945` and `1e84ebc`, frontend `497ecf8`), and the automated checks pass. Still to verify: the database coverage query and the manual check in the app (local MySQL was down).
 - Task 5 is built and fixture-verified on backend branch `platform-sleeper-client` (`e517ff1`), with 25 fixture tests. It includes the structured log helper from task 9.
-- The owner approved v1.4 for implementation (2026-12-01). Task 5b and tasks 3, 4 and 6–8 are in progress on backend branch `platform-sleeper-client`. Local MySQL is down; database checks are reported NOT RUN until it is up.
+- The owner approved v1.4 for implementation (2026-12-01). Built on backend branch `platform-sleeper-client`, lint, type-check and 96 unit and fixture tests passing:
+  - Task 5b `5b3a84f`: validator per Appendix A (40 typed settings, every scoring key and position, null kept, 64-character IDs, no truncation, absent versus null versus empty lists, unmapped field paths), 401/403 → `FORBIDDEN`.
+  - Task 3 `376f165` (seed revised in `3a5266b`): migration 0018 and the extended schema check. The `team_source` seed inserts the 32 codes `team` holds, so an empty database (CI) applies cleanly; the migration's pre-check lists missing codes, and the seed is re-run after the first teams load on a fresh install.
+  - Task 4 `e4de325`: identity resolution.
+  - Normalization `7511a7b`; tasks 6–7 `4c392a0`: models, refresh, removal (only for supplied lists), referenced members, discovery, capabilities, health, first import, daily job (registered at 06:30; skipped while live calls are off).
+  - Task 8 `3a5266b`: GraphQL contract; the printed schema matches §6.1 exactly (types, fields, arguments, nullability, enums). Per-request loading uses a memo keyed by the request context instead of the DataLoader package (no new dependency); cached loads never cross requests or accounts.
+- **NOT RUN:** the database checks (schema check, the platform integration tests for PI-T01–T10 on fixtures, the GraphQL two-account tests) need `TEST_DATABASE_URL`; migration 0018 is not yet applied to any database. Task 9's log output is not yet inspected. PI-T11 stays blocked (D-018).
+- `npm audit --omit=dev`: 2 critical and 6 moderate advisories in transitive dependencies, unchanged from `main` (the lockfile is not touched by this work).
 - Nothing is merged or pushed.
 
 Every task reports implemented, fixture-verified, live-verified, accepted and deployed separately. Live verification is blocked by D-018 until the owner records permission.
