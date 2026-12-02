@@ -4,6 +4,8 @@
 
 **Date:** 2026-11-16 · **Version:** v1.0 · **Status:** Draft for owner review. No code exists yet.
 
+*Updated 2026-12-02 (owner, E09): the watch list is approved. The disabled ★ stubs and the Watchlist filter become live in E09 Phase 2, as the [watch-list spec](ff-watch-list-spec.md) states; until then the built app still shows them disabled. §1, §4.5, §6.1, §7 and §12 updated.*
+
 *Updated 2026-12-01 (owner, tracker F04): player photos — the card hero and Compare chips show the nflverse headshot through the Next.js image optimizer, with initials until it loads and on any failure; the contract gains `Player.headshotUrl` (§6.1, §9.1, §11). Build details approved by the owner 2026-12-01 ([platform integration spec](ff-platform-integration-spec.md) §11, item 8). **Built 2026-12-01** on branch `f04-player-headshots` (backend `dba9945`, `1e84ebc`; frontend `497ecf8`), not yet merged. Automated checks pass in both repos. Not yet verified: the database coverage and host query, and the manual check in the running app (local MySQL was not running). The allowed hosts (`static.www.nfl.com/image/`, `a.espncdn.com/i/headshots/`) come from the data dictionary and must be confirmed against the data by that query. The optimizer follows no redirects (`images.maximumRedirects: 0`), because Next.js does not re-check a redirect target against `remotePatterns`.*
 
 *Updated 2026-11-29 (owner): injury status rebuilt as two separate source values, roster designation and game status, each its own tag (§4.5, §9.1); the status filter lists the statuses present in the data. List column `opp` is now **Matchup** with kickoff day and time and the single-week rule (§4.1); initials disc removed from rows (§4.5); the injury word shows the current status in every view. Game-log missed weeks show the result, opponent and zeros; every game-log week shows the opponent's rank as coloured text, e.g. `(6th)`; cells are graded on fixed bands, FPTS is plain and a weekly RANK column is graded (§6.2, §6.2.1).*
@@ -41,7 +43,7 @@
 
 **Covers:** the `/players` route — control strip, the player table, and its three overlays (Player card, Compare, Columns & filters) — plus the GraphQL contract additions they need.
 
-**Does not cover:** the shell, auth, settings plumbing, scoring math (foundation spec); the NFL screen (sibling spec). Post-Phase-1 PRD items — saved views, export/download, projections column with real data, free-agent/watchlist filters — appear only as the prototype's visible disabled stubs, never as silent failures.
+**Does not cover:** the shell, auth, settings plumbing, scoring math (foundation spec); the NFL screen (sibling spec). Post-Phase-1 PRD items — saved views, export/download, projections column with real data, free-agent filter — appear only as the prototype's visible disabled stubs, never as silent failures. The watch list (stars, watched-only filter) is specified in [`ff-watch-list-spec.md`](ff-watch-list-spec.md) (E09).
 
 ## 2. Screen structure
 
@@ -118,7 +120,7 @@ Rows are fixed height (`--row`: 38 px, 30 px compact), so windowing is exact ari
 
 ### 4.5 Row anatomy
 
-Tick checkbox (compare, cap 4, excluded from row-click) · disabled **+** and **★** stubs · name with up to two status tags, the current status, whichever season is viewed (owner, 2026-11-29): two separate values, each shown as its own tag with the source's own text. Roster designation: players.csv `status`, shown only for RES, RSR, RSN, PUP, SUS and EXE, with nflverse's roster-status dictionary description and the player's own `ngs_status_short_description`. Game status: `report_status` on his team's latest weekly injury report (a player not on that report has none), with `practice_status` in the tag's tip · no initials disc (removed, owner 2026-11-29) · subline `POS - TEAM(bye)` + the current week's `vs`/`@` opponent · position tag (colour + label) · stat cells per the active set. Row click opens the Player card.
+Tick checkbox (compare, cap 4, excluded from row-click) · disabled **+** stub · **★** (watch-list toggle, E09; a disabled stub until built) · name with up to two status tags, the current status, whichever season is viewed (owner, 2026-11-29): two separate values, each shown as its own tag with the source's own text. Roster designation: players.csv `status`, shown only for RES, RSR, RSN, PUP, SUS and EXE, with nflverse's roster-status dictionary description and the player's own `ngs_status_short_description`. Game status: `report_status` on his team's latest weekly injury report (a player not on that report has none), with `practice_status` in the tag's tip · no initials disc (removed, owner 2026-11-29) · subline `POS - TEAM(bye)` + the current week's `vs`/`@` opponent · position tag (colour + label) · stat cells per the active set. Row click opens the Player card.
 
 ### 4.6 Compare tray
 
@@ -145,7 +147,7 @@ A modal over the list (foundation overlay manager). Follows the list's scoring a
 ### 6.1 Persistent header
 
 - **Player tabs:** one tab per open card, cap 6, arrow-key navigable, each closable; opening another player from anywhere adds a tab. *Session state.*
-- **Hero:** avatar, name, position tag, team · #jersey; disabled ★ and ADD stubs.
+- **Hero:** avatar, name, position tag, team · #jersey; ★ (watch-list toggle, E09; a disabled stub until built) and a disabled ADD stub.
 - **Avatar photo** (owner, 2026-12-01, F04; build details approved 2026-12-01): the shared `Avatar` shows `headshotUrl` when present — in the card hero (72 px) and the Compare chips (30 px). It renders through `next/image` with fixed width and height, `loading="lazy"`, `alt=""` (the name is beside it) and `object-fit: cover`. `next.config` allows only the headshot hosts found in the data (`remotePatterns`, HTTPS only) and sets `images.minimumCacheTTL` to 86,400 s (24 h). A URL on any other host is not requested. Initials show until the photo loads, when `headshotUrl` is null (team defenses, players without one) and on a load error. The initials hue is derived from a hash of the ID (nflverse IDs are not numeric). List rows keep no avatar (owner, 2026-11-29).
 - **Bio strip:** AGE · HT · WT · EXP · COLLEGE · DRAFT (or Undrafted). DEF variant: TEAM · DIVISION · STADIUM.
 - **Rankings strip:** positional and overall rank (computed, §8); % rostered / % started as muted "no league" stubs.
@@ -201,7 +203,7 @@ Opening a prior season (game-log pill, trends selector, or History) fetches that
 
 Draft-based: edits stage into a draft; **Apply** commits (sort preserved), **Reset** restores defaults, Cancel/ESC discards.
 
-- **Filters:** Position (swaps the draft column set) · Team (32) · Injury (Any/Healthy/Questionable/Out/IR) · Bye week · Min games (0..played) · Week range (mirrors Range control) · Rookies only. Free agents and Watchlist: visible, disabled, "needs a connected league — later".
+- **Filters:** Position (swaps the draft column set) · Team (32) · Injury (Any/Healthy/Questionable/Out/IR) · Bye week · Min games (0..played) · Week range (mirrors Range control) · Rookies only. Free agents: visible, disabled, "needs a connected league — later". Watched only: E09, needs no league ([watch-list spec](ff-watch-list-spec.md) §4.3; a disabled Watchlist box until built).
 - **Display:** Compact rows (38→30 px).
 - **Columns:** view-preset pills (Fantasy / Receiving / Rushing / Efficiency / Usage) staging a column set, then every column offered for the active position, grouped by category, as checkboxes.
 
@@ -306,7 +308,8 @@ As the prototype, binding: `aria-sort`, `aria-pressed` pills, `aria-live` match 
 | Prior-season ranks and results: real and exact via PE2 | **Lifts the PRD's two recorded limits — PRD sentence updated in the same change** |
 | List season selector live for 2022→current (PE3) | **Expands the PRD's Phase 1 scope (owner, 2026-11-16); PRD and brief updated in the same change.** Divergence from the prototype, whose prior options are disabled |
 | "Show 40 more" → virtualized full list (PE1) | Divergence, recorded here |
-| Saved views, Export, projections, free agents, watchlist, % rostered/started, +/★, news | Disabled stubs, as prototype and PRD |
+| Saved views, Export, projections, free agents, % rostered/started, +, news | Disabled stubs, as prototype and PRD |
+| ★ and the Watchlist filter | Disabled stubs in the built app; replaced in E09 Phase 2 |
 | IDP in default columns | Overview PRD marks the IDP default-scoring question open; the list ships IDP as the prototype does |
 
 ## 13. Build order (PRD build order, refined)

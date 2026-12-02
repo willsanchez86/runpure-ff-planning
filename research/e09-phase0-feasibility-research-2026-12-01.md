@@ -1,7 +1,7 @@
 # E09 Phase 0 feasibility: client registration and token exchange
 
-**Date:** 2026-12-01 · **Author:** Claude (research), for William Sanchez
-**Status:** Research. Decides nothing; the O6 decision it informed is [ADR-0039](../design/decisions/ADR-0039-reach-the-backend-from-the-mcp-server-by-token-exchange-through-a-custom-grant.md). Evidence for E09 plan Revision 3 §5 Phase 0 (tests 1 and 2), D12, D13, D28 and O6. **Phase 0 is not complete:** the real-client sign-in (test 1 with Claude) has not run yet; it needs the owner to sign in (§6).
+**Date:** 2026-12-01 (updated 2026-12-02) · **Author:** Claude (research), for William Sanchez
+**Status:** Research. Decides nothing; the O6 decision it informed is [ADR-0039](../design/decisions/ADR-0039-reach-the-backend-from-the-mcp-server-by-token-exchange-through-a-custom-grant.md). Evidence for E09 plan Revision 3 §5 Phase 0 (tests 1 and 2), D12, D13, D28 and O6. **Phase 0 is not fully verified.** The owner split it on 2026-12-02: **Phase 0A**, the automated checks and the token-exchange decision, is done; **Phase 0B**, the real-client sign-in (test 1 with Claude), has not been run. It is deferred and must pass before Phase 6; it no longer blocks Phases 1 to 5 (§6).
 **Method:** an isolated, throwaway spike outside every repository, at `RunpureFantasy/e09-phase0-spike/` (not under version control; nothing in the backend, frontend or this repository was changed by it). Library behaviour was established by running code, not by reading documentation. Web sources were fetched on 2026-12-01 through a web-fetch tool, which passes page text through a model.
 
 ## 1. Versions tested
@@ -21,7 +21,7 @@
 
 ## 2. Test 1 — client registration (Client ID Metadata Documents)
 
-**Result so far: library level PASS (tests 1.x, all pass; 21 of 21 automated checks overall); real Claude sign-in NOT RUN.**
+**Result so far: library level PASS (tests 1.x, all pass; 21 of 21 automated checks overall); real Claude sign-in NOT RUN (Phase 0B). As of 2026-12-02: 25 of 25 overall.**
 
 The automated checks use Claude Code's real published metadata document, which the provider fetched live over HTTPS. They complete sign-in in-process with a synthetic subject; the spike's HTTP server has no route that bypasses sign-in. They establish library behaviour on these versions. They do not establish that Claude completes sign-in or that the subject is a real Firebase uid; §6 covers that.
 
@@ -45,7 +45,7 @@ The automated checks use Claude Code's real published metadata document, which t
 
 **Result: feasible, by custom code on a supported extension point. The library has no built-in token exchange.**
 
-node-oidc-provider has no RFC 8693 grant. The maintainer's only reply to a request for one ([discussion #1441](https://github.com/panva/node-oidc-provider/discussions/1441), 2026-07-29) was a link to the documentation section on custom grant types. The spike registers the grant with `provider.registerGrantType` (about 60 lines) and tests it:
+node-oidc-provider has no RFC 8693 grant. The maintainer's only reply to a request for one ([discussion #1441](https://github.com/panva/node-oidc-provider/discussions/1441), 2026-07-29) was a link to the documentation section on custom grant types. The spike registers the grant with `provider.registerGrantType` (about 60 lines) and tests it with nine checks (2.1 to 2.5, 2.6a, 2.6b, 2.7, 2.8):
 
 | Check | Outcome |
 | --- | --- |
@@ -74,7 +74,9 @@ node-oidc-provider has no RFC 8693 grant. The maintainer's only reply to a reque
 
 On the owner's machine, any loopback HTTP response whose path ends in an `mcp` segment (`/mcp`, `/v1/mcp`, `/MCP`, …) reaches the client re-labelled `transfer-encoding: chunked`. This happens even from a bare Node `http` server. Node itself writes a correct `Content-Length` response. The client sometimes cannot parse the result (`Invalid character in chunk size`). Other paths (`/mcp-spike`, `/graphql`, `/token`) are untouched. `NODE_EXTRA_CA_CERTS` points at Norton's certificate and `wsc_proxy.exe` is running, so the cause is very probably Norton's web protection. The spike serves its stub at `/mcp-spike` to keep this out of the authorization test. **It will affect Phase 3**, where the Python MCP server's default endpoint is `/mcp`. Probes: `evidence/norton-*.txt`.
 
-## 6. Still to run: real Claude sign-in (owner action)
+## 6. Still to run: real Claude sign-in (Phase 0B, owner action)
+
+*Deferred by the owner on 2026-12-02 until immediately before Phase 6. The spike, runbook, evidence and cleanup steps are kept as they are.*
 
 The real-client run needs the owner to sign in with Google. About 20 minutes including cleanup. The step-by-step procedure, covering preparation, sign-in, evidence checks and cleanup, is `RunpureFantasy/e09-phase0-spike/RUNBOOK.md`.
 
@@ -90,6 +92,13 @@ Hardening added before the run (2026-12-01):
   - a request carrying a foreign or `null` Origin gets 403;
   - native clients and browser navigations send no Origin and pass.
   Negative tests 3.1–3.5. Authorization-code lifetime raised from 60 s to 300 s for the paste-back sign-in path; codes stay single-use and PKCE-bound. The owner approved this on 2026-12-02 for the feasibility spike only, provided single-use enforcement and PKCE stay mandatory. It does not set the production token lifetime policy, which remains a Feature 4.3 spec detail.
+- (2026-12-02, owner request) **Both conditions were then tested; tests 4.1 to 4.4 pass:**
+  - 4.1: a used code is refused (`invalid_grant`), no token is issued, and the first token's grant stops working. The exchange succeeded before the reuse and failed after it.
+  - 4.2: of two simultaneous uses of one code, one succeeded and one was refused, and no usable grant was left.
+  - 4.3: a code with no PKCE verifier, or a wrong one, is refused.
+  - 4.4: a request with no PKCE challenge is refused before any code exists.
+
+  These show the library with the spike's in-memory storage. Production storage must repeat them ([access-control spec](../specs/ff-mcp-access-control-spec.md) AC-9). The tests were added to an isolated copy of the spike; the spike's own code is unchanged.
 
 **Not covered by this spike:** claude.ai and Claude Desktop connectors. They connect from Anthropic's infrastructure and cannot reach `localhost`, so they need a public HTTPS address. Under D11 and D14 that belongs to Phase 6 and 7.
 
@@ -99,4 +108,4 @@ The spike uses an in-memory store, keys generated per process, plain HTTP on loc
 
 ## 8. Reproduce
 
-From `RunpureFantasy/e09-phase0-spike/`: `npm ci --ignore-scripts`, then `node --test --test-reporter=spec tests/phase0.test.mjs` (outbound HTTPS to claude.ai needed). Recorded run: `evidence/automated-run.txt` (21 pass, 0 fail, 2026-12-02).
+From `RunpureFantasy/e09-phase0-spike/`: `npm ci --ignore-scripts`, then `node --test --test-reporter=spec tests/phase0.test.mjs` (outbound HTTPS to claude.ai needed). Recorded run of the original: `evidence/automated-run.txt` (21 pass, 0 fail, 2026-12-02). With the four added tests, from the isolated copy at `RunpureFantasy-E09/e09-phase0-spike/`: 25 pass, 0 fail, 2026-12-02; `npm audit` 0 vulnerabilities.

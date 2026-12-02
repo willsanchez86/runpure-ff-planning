@@ -1,5 +1,7 @@
 # Fantasy Workbench — Hosting Options Research & Decision Reference
 
+> **Updated 2026-12-02 (owner, E09 D23, D33):** the budget below is replaced for the first hosted release: hosting must be **free**. The release no longer waits for league integration, and adds an authorization server and an MCP server ([system design](../design/system-design.md) §6). The rest is kept as written.
+
 **Research date:** November 20, 2026  
 **Status:** Research complete for shortlisting; **hosting decision pending proof of concept and ADR**  
 **Decision constraint:** Target **≤ US$15/month recurring**, preferably free when the trade-off is justified  

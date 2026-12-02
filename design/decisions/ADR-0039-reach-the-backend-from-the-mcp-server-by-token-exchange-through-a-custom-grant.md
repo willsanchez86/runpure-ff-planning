@@ -2,17 +2,17 @@
 
 **Status:** Accepted
 **Date:** 2026-12-01 (owner decision resolving E09 open decision O6) · recorded 2026-12-01
-**Revised:** 2026-12-02, in place, at the owner's direction (not finalized): the open question on how ADR-0037's inactivity sign-out applies to MCP sessions is deferred to E09 Phase 6 as an unresolved access-control specification detail; no session policy is set. Earlier version: 2026-12-01 (question left open with no phase).
+**Revised:** 2026-12-02, in place, at the owner's direction (not finalized): the open question on how ADR-0037's inactivity sign-out applies to MCP sessions is deferred to E09 Phase 6 as an unresolved access-control specification detail; no session policy is set. Earlier version: 2026-12-01 (question left open with no phase). Corrected 2026-12-02: nine token-exchange checks ran, not eight; links to the plan and specification. The decision is unchanged.
 **Deciders:** William Sanchez
 
 ## Context
 
-Epic E09 (watch list, MCP server and agent; epic plan Revision 3, owner-approved 2026-12-01, held outside this repository) adds a Python MCP server that reaches data only through the backend's GraphQL API (plan D6). Its users sign in through an authorization server, node-oidc-provider mounted in the backend, whose token subject is the user's Firebase uid (plan D12). Plan D13 sets the rule for how the MCP server calls the backend as that user: token exchange if the issuer supports it, otherwise a service credential for the MCP server plus a user id it asserts. The plan left the choice open as O6 until a Phase 0 check.
+Epic E09 (watch list, MCP server and agent; epic plan Revision 3, owner-approved 2026-12-01; [Revision 4](../reviews/2026-12-02-e09-epic-plan.md) is in this repository) adds a Python MCP server that reaches data only through the backend's GraphQL API (plan D6). Its users sign in through an authorization server, node-oidc-provider mounted in the backend, whose token subject is the user's Firebase uid (plan D12). Plan D13 sets the rule for how the MCP server calls the backend as that user: token exchange if the issuer supports it, otherwise a service credential for the MCP server plus a user id it asserts. The plan left the choice open as O6 until a Phase 0 check.
 
 Facts established on 2026-12-01 ([`research/e09-phase0-feasibility-research-2026-12-01.md`](../../research/e09-phase0-feasibility-research-2026-12-01.md) §3; spike code and run log kept outside the repositories at `RunpureFantasy/e09-phase0-spike/`):
 - The MCP authorization specification (revision 2026-07-28) says an MCP server "MUST NOT pass through the token it received from the MCP client".
 - node-oidc-provider 9.16.0 has no built-in OAuth 2.0 Token Exchange (RFC 8693) grant. The maintainer's only reply to a request for one ([discussion #1441](https://github.com/panva/node-oidc-provider/discussions/1441), 2026-07-29) links the documentation section on custom grant types. The library exposes `provider.registerGrantType` for that purpose.
-- A spike exchange grant built on that hook passed all eight of its automated checks on Node 24.22.3 and Express 5.3.0, with a synthetic test subject (`evidence/automated-run.txt`, 2026-12-01):
+- A spike exchange grant built on that hook passed all nine of its automated checks on Node 24.22.3 and Express 5.3.0, with a synthetic test subject (`evidence/automated-run.txt`, 2026-12-01; rerun 2026-12-02):
   - the issued token keeps the caller's subject, targets the backend audience and names the MCP server as actor;
   - it can narrow scope but never widen it;
   - it refuses tokens for other audiences, tampered tokens, public clients, wrong client secrets and revoked grants.
@@ -22,7 +22,7 @@ Facts established on 2026-12-01 ([`research/e09-phase0-feasibility-research-2026
 
 **The MCP server calls the backend as the signed-in user by exchanging the caller's access token for a backend token (OAuth 2.0 Token Exchange, RFC 8693), implemented as a custom grant registered with node-oidc-provider's `provider.registerGrantType`.** This resolves E09 open decision O6 under plan D13. The service-credential alternative is not used.
 
-Detail settled in the E09 Phase 1 specification, not here: the grant's parameters and error responses, token lifetimes, how the exchange checks that the caller's grant is still live (a grant id carried in the MCP token, or opaque MCP tokens with introspection), and the backend's verification of the exchanged token.
+Detail set in the [access-control spec](../../specs/ff-mcp-access-control-spec.md), not here: the grant's parameters and error responses, token lifetimes, how the exchange checks that the caller's grant is still live (a grant id carried in the MCP token, or opaque MCP tokens with introspection), and the backend's verification of the exchanged token.
 
 ## Options Considered
 

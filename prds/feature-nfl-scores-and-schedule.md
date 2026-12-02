@@ -10,7 +10,7 @@
 
 |  |  |
 | --- | --- |
-| **Status** | **In use (local)** — spec implemented on the live contract with real team logos (2026-11-17). Hosted deployment deferred ([Overview](00-overview.md)) |
+| **Status** | **In use (local)** — spec implemented on the live contract with real team logos (2026-11-17). Hosting: [Overview](00-overview.md); whether the frontend is hosted is open (E09 O11) |
 | **Serves** | Seeing the week's games, final scores and matchups, and jumping from a game to that team's players, before or without connecting a league |
 | **Viewing data** | Phase 1: one of the first three screens, before any league is connected |
 | **Making changes** | None. View only |

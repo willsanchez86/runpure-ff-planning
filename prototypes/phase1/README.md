@@ -1,5 +1,7 @@
 # Fantasy Workbench — Phase 1 prototype
 
+> **Note (2026-12-02):** this prototype shows the watch list as a stub that needs a league. The owner has since approved it with no league needed (E09): [watch-list spec](../../specs/ff-watch-list-spec.md). The prototype is unchanged.
+
 A self-contained, click-through prototype of the Phase 1 screens for **Runpure FF — Fantasy Workbench**:
 a fast, dense, configurable data tool that shows every NFL player and every game from public data,
 refreshed once a day. **Phase 1 connects no leagues.** Everything here is **sample data** (fictional

@@ -2,7 +2,7 @@
 
 **The design direction for the three Phase 1 screens, inside an app shell with room for the league features that follow. The bridge between the PRDs (what and why) and the build.**
 
-**Last updated:** 2026-11-29 · game log: missed weeks show the result, opponent and zeros (owner). Earlier 2026-11-16 · reconciled to the frontend implementation specs ([`../specs/ff-player-explorer-spec.md`](../specs/ff-player-explorer-spec.md)): the Player list gains a season selector covering 2022 → current (owner decision PE3); prior seasons are real data fetched on demand (PE2). Earlier 2026-11-15 · reconciled to the Phase 1 prototype: card described as tabbed sections (not single-scroll); combined IDP filter, per-game/totals toggle and Rookies filter added to the Player-list controls; expanded profile noted as shipping in Phase 1; NFL screen PRD now exists. Earlier 2026-11-12 · open questions resolved (devices, accessibility, visual language); player-detail scope expanded and recorded in [`../prds/feature-player-explorer.md`](../prds/feature-player-explorer.md). Original brief dated 2026-11-10.
+**Last updated:** 2026-12-02 · watch-list star and watched-only filter added to the Player list and card (owner, E09; [watch-list spec](../specs/ff-watch-list-spec.md)). Earlier 2026-11-29 · game log: missed weeks show the result, opponent and zeros (owner). Earlier 2026-11-16 · reconciled to the frontend implementation specs ([`../specs/ff-player-explorer-spec.md`](../specs/ff-player-explorer-spec.md)): the Player list gains a season selector covering 2022 → current (owner decision PE3); prior seasons are real data fetched on demand (PE2). Earlier 2026-11-15 · reconciled to the Phase 1 prototype: card described as tabbed sections (not single-scroll); combined IDP filter, per-game/totals toggle and Rookies filter added to the Player-list controls; expanded profile noted as shipping in Phase 1; NFL screen PRD now exists. Earlier 2026-11-12 · open questions resolved (devices, accessibility, visual language); player-detail scope expanded and recorded in [`../prds/feature-player-explorer.md`](../prds/feature-player-explorer.md). Original brief dated 2026-11-10.
 
 *Reconciled 2026-11-27 with ADR-0006 and ADR-0008 as revised in place (no run lock; every table upserted; past seasons version-checked; quarterly reconciliation): no change needed here.*
 
@@ -73,6 +73,8 @@ Every active NFL player in one sortable, filterable, configurable table, with no
 > The control surface follows progressive disclosure: a small default set of controls is visible, with advanced columns and filters behind a columns-and-filters panel (minimalist design; Hick's Law; no scattered disabled "coming soon" controls).
 
 **Position-specific columns.** Kickers and team defenses stay in the same table; filtering to K or team defense swaps in their own stat columns. Individual defensive players likewise.
+
+**Watch list (E09).** A star on every player and team defense, and on the Player card, plus a watched-only filter in the columns-and-filters panel. The star is a toggle with a text label; filled shape, not color alone, means watched. Clicking it never opens the card. Needs no league.
 
 **Opens.** Clicking a player opens the Player card.
 
