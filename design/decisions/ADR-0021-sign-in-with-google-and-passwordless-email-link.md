@@ -3,6 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-11-17
 **Revised:** 2026-12-02, in place, at the owner's direction (not finalized): accounts are created on first sign-in (ADR-0040), not by manual insert; email-link completion added. Earlier version: 2026-11-17 (manual account creation).
+**Implementation started:** 2026-12-02
 **Deciders:** William Sanchez
 
 ## Context
