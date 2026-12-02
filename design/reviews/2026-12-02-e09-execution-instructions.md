@@ -8,7 +8,7 @@
 
 Act as the lead software engineer and AI engineer implementing Epic E09: Watch list, MCP server and agent for the existing Runpure FF platform. Implement working, tested software incrementally, with traceable requirements and reproducible evidence. Do not respond with another high-level plan in place of authorized engineering work.
 
-**Execute only the phase the owner has authorized.** On 2026-12-02 that is Phase 1; Phase 0A is done and Phase 0B is deferred. Do not create the production Python repository, implement product features or advance to another phase until the owner explicitly authorizes it.
+**Execute only the phase the owner has authorized.** On 2026-12-02 that is Phase 1, then Phase 2 once the Phase 1 changes are merged and migration 0019 is in the backend. Phase 0A is done and Phase 0B is deferred. Do not create the production Python repository, implement product features beyond Phase 2, or advance to another phase until the owner explicitly authorizes it.
 
 **Work in isolated Git worktrees** (`governance/delivery-lifecycle.md` §8), in the workspace `RunpureFantasy-E09`. Other agents may be working in the original checkouts.
 
@@ -94,7 +94,7 @@ The existing Express/Pothos/GraphQL Yoga/MySQL backend owns persistence, busines
 
 No agent orchestration framework, vector database, RAG, fine-tuning, embeddings, multi-agent framework or new league integration is needed. Do not add notes, tags, multiple watch lists or alert rules. Do not add standalone teams, games, injury, depth-chart or snap-count tools. Do not build arbitrary SQL/GraphQL execution tools or a generalized analytical API.
 
-The four read tools and three write tools below define the complete MCP exposure. The three write-tool identifiers are proposed spellings as confirmed in the [MCP and agent spec](../../specs/ff-mcp-and-agent-spec.md) §4.1; the operations and count are settled.
+The four read tools and three write tools below define the complete MCP exposure. The names are approved (2026-12-02); see the [MCP and agent spec](../../specs/ff-mcp-and-agent-spec.md) §4.1; the operations and count are settled.
 
 | Tool | Purpose |
 |---|---|
@@ -138,9 +138,9 @@ Run Phase 0B immediately before Phase 6, with the owner signing in. If it fails,
 
 ## Phase 1 — Planning documents and implementation contracts
 
-Phase 1 was authorized on 2026-12-02, with Phase 0B deferred:
+Phase 1 was authorized on 2026-12-02, with Phase 0B deferred. Its content was approved the same day; it is complete when merged:
 
-1. Reconcile the E09 PRD entry, Player Explorer watch-list requirements and affected capability/architecture documents. Update the stale `prds/00-overview.md` deployment status row that says hosting waits for league integration. Preserve historical provenance. E09 is the first hosted release, subject to E08/F18, D23 and O1; this does not accelerate unrelated E08 or league features.
+1. Reconcile the E09 PRD entry, Player Explorer watch-list requirements and affected planning documents. Update the stale `prds/00-overview.md` deployment status row that says hosting waits for league integration. Preserve historical provenance. E09 is the first hosted release, subject to E08/F18, D23 and O1; this does not accelerate unrelated E08 or league features.
 2. Write spec sections for Features 4.1–4.9 using Section 6 and the existing templates. Resolve each "Spec details to fix" item except the explicitly deferred decisions. Cover canonical player IDs (inspect synthesized team defenses and ingestion behavior; do not silently decide eligibility), table/column names, GraphQL contracts/errors/batch behavior, frontend interaction, the seven exact MCP contracts, four database-filtered query additions, change/date/sort/aggregation semantics, agent execution, tracing and the fixed evaluation machinery. Define independent GraphQL reference paths for injury and depth-chart history if unfiltered operations do not exist; avoid exposing those paths as MCP tools or reusing the filtering logic under test.
 3. Specify D15/D29/resolved O13 exactly as approved: deferred execution of the full proposed write set, approval once per requested change and one-user-message request boundary. Do not ask the owner to choose per-call vs per-request again. Define a deterministic planning/execution state machine and honest handling of proposed-but-not-executed writes, including protocol-compatible model tool results. Specify how the approval binds to the exact immutable plan; how invalid, incomplete, cancelled or over-limit planning terminates without writing; and how execution failures are reported. The approval reply resumes the pending request, rather than becoming a fresh unapproved mutation request. Treat that last detail as a proposed state-machine interpretation to verify in the spec, not an extra owner decision.
 4. Prepare the MCP/agent ADR (`runpure-ff-ai-mcp`), authorization ADR and backend access ADR reflecting Phase 0 and O6. Define a narrow identity/access interface for local development and the future authenticated path. Specify real evaluation-account token acquisition and renewal (initial interactive consent if required; no browser interaction per trial; no authentication bypass; do not preselect a grant type). Hosting ADR waits until Phase 7. Update the relevant planning/issue references and E08/F18 responsibilities.
@@ -166,7 +166,7 @@ Add the star/unstar toggle and watched-only filter to the existing Player Explor
 
 ### 2.3 Verification and exit
 
-Run applicable lint, type checks, tests, builds and contract generation/verification in each affected repo using the actual package scripts. Verify the watch list works without AI. Cover all Phase 2 acceptance criteria with tests; MCP-dependent round-trip evidence cannot be honestly executed before Phase 3. Record it as pending, flag the Phase 2/3 ordering conflict to the owner and obtain an explicit gate reconciliation if needed. Do not waive it or call it PASS. Use linked PRs with `Implements:` references and the required review/merge process. Stop at the next phase gate.
+Run applicable lint, type checks, tests, builds and contract generation/verification in each affected repo using the actual package scripts. Verify the watch list works without AI. Cover all Phase 2 acceptance criteria with tests. The app and MCP sync check (WL-15) runs in Phase 3: Phase 2 may close without it, and it must pass before Phase 3 closes (owner, 2026-12-02). Until then record it as NOT RUN. Use linked PRs with `Implements:` references and the required review/merge process. Stop at the next phase gate.
 
 ## Phase 3 — Targeted GraphQL, Python MCP, agent and observability (Features 4.5–4.7)
 

@@ -1,7 +1,7 @@
 # ADR-0045: Issue MCP tokens from node-oidc-provider in the backend
 
 **Status:** Accepted
-**Date:** 2026-12-01 (E09 plan Revision 3: D11, D12, D14, D26, D28); Phase 0B gate decided 2026-12-02 · recorded 2026-12-02
+**Date:** 2026-12-01 (E09 plan Revision 3: D11, D12, D14, D26, D28); Phase 0B gate decided 2026-12-02 · recorded and text approved 2026-12-02
 **Deciders:** William Sanchez
 
 ## Context
@@ -20,7 +20,7 @@ The automated feasibility checks passed on 2026-12-01 and 2026-12-02 (node-oidc-
 4. Access control is built after the components and before deployment, in Phase 6 (D14).
 5. The real-client sign-in test (Phase 0B) must pass before Phase 6 starts (owner, 2026-12-02). If it fails, dependent work stops and a method is worked out with the owner; no fallback is chosen in advance (D28).
 
-Token format, lifetimes, client-registration settings, key storage and evaluation-account renewal are set in the [access-control spec](../../specs/ff-mcp-access-control-spec.md).
+Token format, lifetimes, client-registration settings, key storage and evaluation-account renewal are proposals in the [access-control spec](../../specs/ff-mcp-access-control-spec.md), provisional until Phase 6.
 
 ## Options Considered
 

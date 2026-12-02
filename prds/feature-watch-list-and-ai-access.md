@@ -2,18 +2,18 @@
 
 **Star players in the app, then ask an AI agent about them or have it change the list with your approval. How often the agent is right is measured on real data and published.**
 
-**Last updated:** 2026-12-02 · first version: epic E09 as approved by the owner (plan Revision 3, 2026-12-01; decisions of 2026-12-02)
+**Last updated:** 2026-12-02 · requirements WA-01 to WA-14, first-release scope and exclusions approved by the owner; WA-04 moved to the Phase 3 exit. First version the same day (plan Revision 3, 2026-12-01; decisions of 2026-12-02)
 
 ## At a glance
 
 |  |  |
 | --- | --- |
-| **Status** | **Design** — requirements approved by the owner (plan Revision 3 and 2026-12-02); specs written for review 2026-12-02; no product code. Automated feasibility checks passed (Phase 0A); the real Claude sign-in test (Phase 0B) has **not** been run and must pass before Phase 6 |
+| **Status** | **Design** — requirements and scope approved (owner, 2026-12-02). Specs approved the same day, except the access-control production details (provisional until Phase 6) and evaluation Part 2 (not written until after Phase 4). Nothing is implemented, accepted or deployed. Automated feasibility checks passed (Phase 0A); the real Claude sign-in test (Phase 0B) has **not** been run and must pass before Phase 6 |
 | **Serves** | Keeping track of players you care about, in the app and through an AI client |
 | **Viewing data** | Needs no league. App: Phase 2. AI clients: Phase 3 locally, Phase 7 hosted |
 | **Making changes** | Your own watch list only. Nothing on any fantasy platform |
 | **Depends on** | [Player explorer](feature-player-explorer.md) (the stars and the filter appear there), [Data ETL & storage](infra-data-etl-and-storage.md), Firebase sign-in (F03). Deployment: E08 |
-| **Tracker** | Epic E09. Features E09.1 to E09.9, below |
+| **Epic** | E09. Features E09.1 to E09.9, below |
 
 | Feature | What it is | Plan | Phase | Spec |
 | --- | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ You can look up any player, but you can't keep a list of the ones you care about
 | WA-01 | **Watch list per account** (E09.1) | A user reads and changes only their own list. Adding something that doesn't exist is rejected; adding an existing entry leaves exactly one; removing an absent one changes nothing and says so; clearing empties the list. Signed-out requests are refused |
 | WA-02 | **Players and team defenses** (E09.1) | Both can be added, removed and read by the same ID in the app, the API and the tools (`00-00…` or `DEF-KC`) |
 | WA-03 | **Stars and the watched-only filter** (E09.2) | As the [Player explorer PRD](feature-player-explorer.md) states |
-| WA-04 | **App and AI share one list** (E09.2, E09.5) | A change made through the MCP server appears in the app after a refresh, and the reverse |
+| WA-04 | **App and AI share one list** (E09.2, E09.5) | A change made through the MCP server appears in the app after a refresh, and the reverse. Checked at the Phase 3 exit (owner, 2026-12-02) |
 | WA-05 | **Exactly seven tools** (E09.5) | `find_players`, `player_stats`, `get_watch_list`, `watch_list_changes`, `add_to_watch_list`, `remove_from_watch_list`, `clear_watch_list`. Each read returns the same data as the equivalent direct query; each write is confirmed by reading the list back |
 | WA-06 | **Filtering happens in the backend** (E09.5) | No tool fetches a whole season to filter it. The Python repository has no database driver |
 | WA-07 | **What changed for my players** (E09.5) | Injury status compared week to week; depth-chart position from dated records. Where data is missing the answer says so; missing data is never shown as "no change". Team defenses are reported as not covered |
@@ -131,12 +131,12 @@ None.
 
 1. **Phase 0A** — automated feasibility checks: done.
 2. **Phase 1** — planning documents: this change.
-3. **Phase 2** — watch list in the backend and frontend.
-4. **Phase 3** — the four GraphQL reads, MCP server, agent and traces, local only.
+3. **Phase 2** — watch list in the backend and frontend. Authorized (owner, 2026-12-02) once the Phase 1 changes are merged and migration 0019 is in the backend.
+4. **Phase 3** — the four GraphQL reads, MCP server, agent and traces, local only. WA-04 must pass before it closes.
 5. **Phase 4** — observation: 100 traces, the owner labels at least the first 30.
 6. **Phase 5** — evaluation design and development baseline.
 7. **Phase 0B** — real Claude sign-in test. Must pass before Phase 6.
 8. **Phase 6** — access control. The final held-out campaign follows this phase or Phase 7 (O12).
 9. **Phase 7** — deployment through E08. **Phase 8** — publication.
 
-Each phase starts only when the owner authorizes it.
+Every later phase starts only when the owner authorizes it.

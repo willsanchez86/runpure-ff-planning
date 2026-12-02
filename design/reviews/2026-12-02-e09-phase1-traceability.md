@@ -5,7 +5,7 @@
 
 ## Settled decisions
 
-Before this change only D13 (with O6) was recorded in this repository. All rows are written in this change and **not yet baselined**.
+Before this change only D13 (with O6) was recorded in this repository. All rows are written in this change. The owner approved them on 2026-12-02; they are **not baselined until merged**.
 
 | # | Governing record | Spec section | Accepted when | Phase |
 |---|---|---|---|---|
@@ -60,15 +60,25 @@ Before this change only D13 (with O6) was recorded in this repository. All rows 
 | ADR-0037 deferred | ADR-0039; decision log item 17 | AC §0.2 | AC-19 | 6 |
 | Code single use and PKCE | Research §6 | AC §1 | Tests 4.1–4.4 passed; AC-9 | 0A, 6 |
 | Worktree isolation | Delivery lifecycle §8 | — | AGENTS.md rule in each repository | now |
+| ADR-0044 to ADR-0047 approved | The ADRs; decision log | — | Merged | 1 |
+| Watch-list details W1–W6 approved | WL §0.2 | WL §2–§4 | WL-1 to WL-14 | 2 |
+| Late replies never overwrite newer state | WL §4.2 | WL §4.2 | WL-13 | 2 |
+| WL-15 moved to the Phase 3 exit | WL §5; PRD WA-04 | MA §8, §10 | MA-20 | 3 |
+| Phase 3 validation points | MA §0.3 | MA §4.1, §5, §7 | MA-2 to MA-6, MA-15, MA-18, MA-19 | 3 |
+| Access-control details provisional | AC §0.4 | AC §0.4 | AC-19 | 6 |
+| Cached tokens, private addresses | AC §0.1 | AC §1, §4 | AC-10, AC-12 | 6 |
+| Same data and reference date across comparable trials | EV §3 | EV §2, §3 | EV-4 | 5 |
+| Phase 2 authorized, with conditions | PRD Build order | — | Phase 1 merged; migration 0019 in the backend | 2 |
+| No external tracker | Epic plan §2.4 | — | None required anywhere in these records | now |
 
 ## Features
 
 | Feature | Spec | Enough to implement? |
 |---|---|---|
-| E09.1, E09.2 | WL | Yes, after approval |
-| E09.3, E09.4 | AC | Yes except what the owner deferred to Phase 6 (§0.2); needs Phase 0B |
-| E09.5, E09.6, E09.7 | MA | Yes, after approval; limits provisional (O5) |
-| E09.8 | EV | Part 1 yes; Part 2 only after Phase 4 (D18) |
+| E09.1, E09.2 | WL | Yes: approved; needs migration 0019 |
+| E09.3, E09.4 | AC | Direction approved; production details provisional (§0.4) and deferred items (§0.2) are settled in Phase 6; needs Phase 0B |
+| E09.5, E09.6, E09.7 | MA | Yes: approved; limits provisional (O5); §0.3 validated in Phase 3 |
+| E09.8 | EV | Part 1 yes: approved; Part 2 only after Phase 4 (D18) |
 | E09.9 | MA §9 | Requirements yes; design waits for measurements (D33) |
 
 ## Open decisions

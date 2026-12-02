@@ -1,7 +1,7 @@
 # ADR-0047: Record agent traces with OpenTelemetry in local files
 
 **Status:** Accepted
-**Date:** 2026-12-01 (E09 plan Revision 3: D18, D19, D21, D25, D34) · recorded 2026-12-02
+**Date:** 2026-12-01 (E09 plan Revision 3: D18, D19, D21, D25, D34) · recorded and text approved 2026-12-02
 **Deciders:** William Sanchez
 
 ## Context
@@ -12,7 +12,7 @@ The evaluation's content comes from reading real agent runs first (D18), so runs
 
 **Every agent run is traced with OpenTelemetry from the first run, and traces are written to local files.**
 
-1. One trace per run covers model calls, tool calls, GraphQL calls and approval events. The MCP server's logs carry the same trace id.
+1. One trace per run, in one agent trace file, covers model calls, tool calls, GraphQL calls and approval events. The MCP server's logs carry the same trace id.
 2. Credentials, access tokens and authorization headers are never written to a trace, and raw trace files are never published (D34).
 3. Traces are read and labeled in a notebook first (D25).
 

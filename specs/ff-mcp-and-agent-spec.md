@@ -2,7 +2,7 @@
 
 **The four GraphQL reads, the seven-tool MCP server, the agent and its traces (E09.5, E09.6, E09.7), and what E09 needs from deployment (E09.9).**
 
-**Date:** 2026-12-02 · **Version:** v0.1 · **Status:** Draft for owner review. No code exists.
+**Date:** 2026-12-02 · **Version:** v1.0 · **Status:** Direction and implementation contract approved (owner, 2026-12-02). Limits marked *provisional* and the points in §0.3 are confirmed in Phase 3. No code exists.
 **Implements:** [`prds/feature-watch-list-and-ai-access.md`](../prds/feature-watch-list-and-ai-access.md) WA-04 to WA-09, WA-12, WA-14.
 **Companions:** [watch list](ff-watch-list-spec.md), [access control](ff-mcp-access-control-spec.md), [evaluation](ff-agent-evaluation-spec.md).
 **Code inspected:** backend `7522d79` (2026-12-02).
@@ -23,11 +23,24 @@
 | [ADR-0007](../design/decisions/ADR-0007-calculate-fantasy-points-in-the-app-from-stored-stats.md) | No fantasy points from the backend or the tools |
 | D33, D23 | E08 deploys; hosting is free (§9) |
 
-### 0.2 Details proposed by Claude
+### 0.2 Details approved by the owner (2026-12-02)
 
-Proposed until the owner approves the pull request that adds this spec: the tool names as listed, all argument shapes, the GraphQL contracts in §2, the registered-operations file (§3), the local identity mechanism (§5), the state machine (§6), file layouts, and every limit marked *provisional* (O5).
+Proposed by Claude and approved: the tool names as listed, all argument shapes, the GraphQL contracts in §2, the registered-operations file (§3), the local identity mechanism (§5), the state machine (§6), file layouts, and every limit marked *provisional* (O5).
+
+Routine details may be refined from implementation evidence, with this spec updated in the same change. A material change to scope, architecture or acceptance needs the owner. Use the simplest implementation that meets the requirements.
 
 Open and not settled here: O5 final limits, O7 model, O9 production traces.
+
+### 0.3 To validate during Phase 3, with evidence (owner, 2026-12-02)
+
+| Point | Section |
+|---|---|
+| The local identity is the simplest safe way to keep account ownership, never uses the owner's account, can't be enabled in production, and comes out cleanly in Phase 6 | §5 |
+| Injury and depth-chart results tell missing data, incomplete coverage and real changes apart | §2.4, §2.5 |
+| Tool results stay bounded, including for a long watch list | §4.1 |
+| Indexes and query performance are justified by measurement | §2 |
+| Provisional tool, request and run limits are suitable | §4.3, §6.3 |
+| Traces hold enough cleaned information to understand a run when labeling it | §7 |
 
 ## 1. Repository
 
@@ -178,7 +191,7 @@ Injury and depth-chart history have no existing unfiltered read, so the expected
 All tools: `openWorldHint: false`. These are the exact names; no other tool is exposed.
 
 - Descriptions of the write tools state the approval guidance: ask before removing, clearing, or changing more than one entry. **Annotations and descriptions inform clients; they don't enforce anything.**
-- `watch_list_changes` handles a list longer than 50 by calling in batches, and returns `injury`, `depth_chart`, `not_covered` and `coverage` as received. It adds no interpretation, news or prediction.
+- `watch_list_changes` handles a list longer than 50 by calling in batches, and returns `injury`, `depth_chart`, `not_covered` and `coverage` as received. It adds no interpretation, news or prediction. The combined result has a maximum size (*provisional*, set in Phase 3); a result that is cut says so and names the players left out.
 - Inputs and results are typed and checked. Results are bounded by the backend's limits.
 
 ### 4.2 Errors
@@ -252,6 +265,7 @@ Per request: 10 model calls, 20 tool calls, 120 seconds (waiting for approval ex
 
 - OpenTelemetry from the first run. Root span per request; child spans for model calls, tool calls and approval events. The trace id travels to the MCP server in the standard `traceparent` header, which the server checks for form and treats as untrusted.
 - **One file per run, all four kinds (WA-12).** The agent writes `traces/<date>/<trace_id>.jsonl`. GraphQL calls happen in the server, so each tool result carries a summary of them (operation, duration, outcome; no data) in its metadata, and the agent records it. This works when the server is remote. A run with none of a kind records that kind with a count of zero, so every file holds all four.
+- **Enough to label from:** the model's actual replies, tool arguments and results, approval prompts and answers, errors and outcomes, all cleaned. Private model reasoning that the API doesn't return is not recorded.
 - Events tell apart a **proposed**, an **approved** and an **executed** write, and record token usage, errors and durations.
 - The server writes its own trace file and log line with the same trace id.
 - **Safe by default (D34):** attributes come from an allowlist. Headers, tokens, keys, cookies, authorization URLs and environment values are never attributes. Exceptions are recorded by type and a cleaned message. A last filter scans each record for token-like text before writing.
@@ -268,7 +282,7 @@ Per request: 10 model calls, 20 tool calls, 120 seconds (waiting for approval ex
 | MA-3 | Injury: changed, same, not listed, no report, gap, bye, season start, traded player; a missing report is never "same" | 3 |
 | MA-4 | Depth chart: promotion, removal, team change, missing day, `since` before coverage | 3 |
 | MA-5 | Team defenses reported as not covered | 3 |
-| MA-6 | Limits, bad enums, SQL-like and over-long input refused; no whole-season read by any tool | 3 |
+| MA-6 | Limits, bad enums, SQL-like and over-long input refused; no whole-season read by any tool; `watch_list_changes` stays bounded for a 500-entry list and says when it cut the result | 3 |
 | MA-7 | Exactly seven tools; annotations as §4.1; no database driver in the lock file | 3 |
 | MA-8 | Each write is confirmed by reading back; a write timeout is never retried | 3 |
 | MA-9 | All writes collected before any runs, in one tool call or several | 3 |
@@ -277,12 +291,12 @@ Per request: 10 model calls, 20 tool calls, 120 seconds (waiting for approval ex
 | MA-12 | One add: no confirmation; single adds in separate messages are independent | 3 |
 | MA-13 | A changed plan can't run under an old approval; the approval reply isn't a new request | 3 |
 | MA-14 | Every row of §6.2 | 3 |
-| MA-15 | One trace file per run with all four kinds; trace id in the server log | 3 |
+| MA-15 | One trace file per run with all four kinds; the content §7 needs for labeling; trace id in the server log | 3 |
 | MA-16 | Planted fake credentials never reach a trace, including in errors; no tracked trace file | 3 |
 | MA-17 | Notebook loads a trace and saves a label | 3 |
 | MA-18 | Local identity: wrong account, operator, expired, wrong audience, production, non-loopback all refused | 3 |
 | MA-19 | Over the request limit is refused; every request logged with its trace id | 3 |
-| MA-20 | App and MCP see each other's change (WL-15) | 3 |
+| MA-20 | App and MCP see each other's change (WL-15). **Required for the Phase 3 exit** (owner, 2026-12-02) | 3 |
 | MA-21 | Agent answers a question and completes an approved change end to end on the fixed dataset | 3 |
 | MA-22 | Token checks and removal of local identity | 6, [access-control spec](ff-mcp-access-control-spec.md) |
 | MA-23 | Production trace export | 7 |
@@ -305,6 +319,6 @@ E08 owns deployment and operations (D33); these are E09's requirements.
 2. Repository setup, GraphQL client, local identity.
 3. MCP server; traces from the first run.
 4. Agent.
-5. Notebook; the local end-to-end checks.
+5. Notebook; the local end-to-end checks, including WL-15.
 
 Before the exit demonstration, propose the simplest way to hold the NFL data constant and name its version ([evaluation spec](ff-agent-evaluation-spec.md) §3).

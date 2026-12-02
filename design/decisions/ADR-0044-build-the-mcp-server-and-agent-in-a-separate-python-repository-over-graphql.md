@@ -1,7 +1,7 @@
 # ADR-0044: Build the MCP server and agent in a separate Python repository over GraphQL
 
 **Status:** Accepted
-**Date:** 2026-12-01 (E09 plan Revision 3: D4–D10, D15, D24, D29, D30, O13) · recorded 2026-12-02
+**Date:** 2026-12-01 (E09 plan Revision 3: D4–D10, D15, D24, D29, D30, O13) · recorded and text approved 2026-12-02
 **Deciders:** William Sanchez
 
 ## Context
@@ -16,7 +16,7 @@ Epic E09 makes Runpure FF usable by AI agents: an MCP server offers the watch li
 2. **MCP server:** plain code with no model in it, built on the MCP Python SDK 2.x (D9, D24), served over HTTP locally and when deployed (D10). It offers exactly seven tools (D30). Each tool becomes GraphQL operations that filter, sort and limit in the backend.
 3. **Agent:** a hand-written loop (D7) using Claude (D8). No agent framework, retrieval system, embeddings, vector database, fine-tuning or multi-agent design.
 4. **Approval** is enforced by the agent in deterministic code, once per user request over the complete set of proposed writes (D15, D29, O13). The MCP server publishes tool annotations and guidance, which are not enforcement. Third-party clients manage their own approval.
-5. **Registered operations:** the MCP server is a second GraphQL client and runs only operations registered with the backend, as ADR-0017 item 9 requires.
+5. **Registered operations:** the MCP server is a second GraphQL client and runs only operations registered with the backend, as ADR-0017 item 9 requires. The existing ways the frontend and the operators register their operations do not change.
 
 ## Options Considered
 
@@ -25,7 +25,7 @@ Epic E09 makes Runpure FF usable by AI agents: an MCP server offers the watch li
 |---|---|
 | Objectives | Meets the Python and public-repository objectives |
 | Data rules | One owner of validation, ownership and SQL: the backend |
-| Replaceable client | A reviewer's own client can replace the agent, because both speak MCP |
+| Replaceable client | A reviewer's own compatible MCP client can replace the agent |
 | Cost | A second language, and a second list of registered operations to keep in step |
 
 ### Option B — An orchestration framework for the agent
@@ -41,7 +41,7 @@ It receives security fixes only; 2.x targets the current protocol revision (D24)
 - Account identity comes from the verified credential, never from a tool argument.
 - No tool beyond the seven is exposed without a new owner decision.
 
-**Easier:** any MCP client can be used; the watch list works in the app with no AI involved.
+**Easier:** compatible MCP clients can connect (only the ones tested are known to work); the watch list works in the app with no AI involved.
 
 **Harder / to revisit:**
 - Operations must be registered in the backend before the MCP server that uses them is released.

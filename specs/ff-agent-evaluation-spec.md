@@ -2,7 +2,7 @@
 
 **How the agent is observed and measured (E09.8). Part 1, the fixed machinery, is written now. Part 2, the content, is written after Phase 4 from what observation finds.**
 
-**Date:** 2026-12-02 · **Version:** v0.1 · **Status:** Part 1 draft for owner review. Part 2 not written. No code exists.
+**Date:** 2026-12-02 · **Version:** v1.0 · **Status:** Part 1 approved (owner, 2026-12-02). Part 2 not written (after Phase 4). No code exists.
 **Implements:** [`prds/feature-watch-list-and-ai-access.md`](../prds/feature-watch-list-and-ai-access.md) WA-13.
 
 ## 0. Owner decisions
@@ -19,7 +19,7 @@
 
 Open: O2, O3, O4, O7 (Phase 5); O10 (Phase 8); O12 (before the final campaign and Phase 7). Nothing below settles them.
 
-Sections 1–6 elaborate these decisions. Details beyond them are Claude's, **Proposed** until the owner approves the pull request that adds this spec.
+Sections 1–6 elaborate these decisions; the owner approved them as the fixed machinery (2026-12-02). Methods, thresholds and the model stay open as listed.
 
 ## Part 1 — Fixed machinery
 
@@ -42,15 +42,17 @@ One trial: reset → verify → run → read back → grade → record.
 - **Actions** are graded on the saved list: the exact expected set.
 - **Questions** are graded against the expected answer from code.
 - Scripted approval answers are part of the case, given through the agent's normal approval step.
-- **Record:** case, trial number, outcome, trace id, model and settings, prompt and tool-contract versions, code revisions of every repository, dataset reference, season and week, starting state, tokens and cost. No credentials.
+- **Record:** case, trial number, outcome, trace id, model and settings, prompt and tool-contract versions, code revisions of every repository, dataset reference, season and week, reference date, starting state, tokens and cost. No credentials.
 
 ### 3. Fixed dataset
 
 Why: if new stats load between two runs, a changed answer could come from the data instead of the agent.
 
-Requirement: within one measured run the NFL data doesn't change, its version can be named, and another person can tell whether they have the same data.
+Requirement: across all trials that are compared with each other, not only inside one tool call, the NFL data doesn't change, its version can be named, and another person can tell whether they have the same data.
 
-Candidates, **none chosen**: pause ingestion during a controlled run; record the ingest ledger's source versions as the reference; an isolated database copy, if truly needed. The simplest reliable one is proposed to the owner near the Phase 3 exit. Phases 1 and 2 need none of this.
+**Dates (owner, 2026-12-02):** a question such as "the last 14 days" must mean the same dates in every comparable trial. Each trial records a fixed reference date or equivalent, and the question, the tools and the expected answer all use it.
+
+Candidates, **none chosen** (no second database, new ingestion pipeline or extra storage is assumed): pause ingestion during a controlled run; record the ingest ledger's source versions as the reference; an isolated database copy, if truly needed. The simplest reliable one is proposed to the owner near the Phase 3 exit. Phases 1 and 2 need none of this.
 
 ### 4. Expected answers
 
@@ -83,7 +85,7 @@ Not written. After Phase 4 it states, with the owner's approval (O4): question c
 | EV-1 | 100 traces through the real backend; at least the first 30 labeled by the owner | 4 |
 | EV-2 | Every failure has a label; every label a category with a count; findings merged | 4 |
 | EV-3 | Every check traces to a category or D19 | 5 |
-| EV-4 | Reset verified before every trial; a bad reset voids the trial (tested) | 5 |
+| EV-4 | Reset verified before every trial; a bad reset voids the trial (tested). Comparable trials have the same dataset version and reference date | 5 |
 | EV-5 | Expected answers share no code with the operations under test | 5 |
 | EV-6 | Variance measured; owner sets O2, O3, O7 | 5 |
 | EV-7 | Held-out set unused in development | 5 |

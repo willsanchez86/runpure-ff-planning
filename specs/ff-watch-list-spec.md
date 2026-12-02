@@ -2,7 +2,7 @@
 
 **The watch list in the backend (E09.1) and the Player explorer (E09.2): table, GraphQL operations, stars and the watched-only filter.**
 
-**Date:** 2026-12-02 · **Version:** v0.1 · **Status:** Draft for owner review. No code exists.
+**Date:** 2026-12-02 · **Version:** v1.0 · **Status:** Approved (owner, 2026-12-02). No code exists.
 **Implements:** [`prds/feature-watch-list-and-ai-access.md`](../prds/feature-watch-list-and-ai-access.md) WA-01 to WA-04; [`prds/feature-player-explorer.md`](../prds/feature-player-explorer.md) (stars, watched-only filter).
 **Builds on:** [player explorer spec](ff-player-explorer-spec.md), [frontend foundation spec](ff-frontend-foundation-spec.md) §5–§6.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -18,9 +18,9 @@
 | Owner, 2026-12-02 | No saved-view integration of any kind |
 | [ADR-0016](../design/decisions/ADR-0016-define-the-api-contract-in-the-graphql-schema.md), [ADR-0017](../design/decisions/ADR-0017-use-graphql-for-the-backend-api.md) | Additive contract; registered operations; ownership checked in services |
 
-### 0.2 Details proposed by Claude
+### 0.2 Details approved by the owner (2026-12-02)
 
-Proposed until the owner approves the pull request that adds this spec.
+Proposed by Claude, approved as first-release details.
 
 | ID | Section | Detail |
 |---|---|---|
@@ -58,7 +58,7 @@ CREATE TABLE user_watch_list (
 ) ENGINE = InnoDB;
 ```
 
-- **Account key:** the Firebase uid, `VARCHAR(50)` ([ADR-0042](../design/decisions/ADR-0042-use-the-firebase-uid-as-the-account-id.md)). **Depends on** migration 0019 of the [accounts spec](ff-accounts-and-sign-in-spec.md), approved but not built on 2026-12-02: it must be in the backend first.
+- **Account key:** the Firebase uid, `VARCHAR(50)` ([ADR-0042](../design/decisions/ADR-0042-use-the-firebase-uid-as-the-account-id.md)). **Depends on** migration 0019 of the [accounts spec](ff-accounts-and-sign-in-spec.md): it must be on the backend's `main` first. Before writing this migration, check the `users`, `player` and `team` key types against the merged schema.
 - **Uniqueness:** MySQL allows repeated NULLs in a unique key, so each key applies only to its own kind.
 - **Ingestion:** `player` and `team` are loaded by upsert and are never reconciled, so no load deletes a referenced row ([ADR-0028](../design/decisions/ADR-0028-load-every-table-by-upsert-and-reconcile-removed-rows-quarterly.md), `reconcile.service.ts`). `RESTRICT` protects against anything else.
 - **Rollback:** `DROP TABLE user_watch_list`, after deploying a backend without the feature. It deletes users' lists, so back up first.
@@ -137,7 +137,7 @@ The frontend's operations enter `persisted/frontend.json`; the backend deploys f
 
 ### 4.2 Data
 
-- One `watchList` query through `useGql`, fetched once and replaced by each mutation's returned list. A page refresh fetches again, which is how a change made through the MCP server appears.
+- One `watchList` query through `useGql`, fetched once and updated from each mutation's reply. **A late reply never overwrites newer state:** when changes to different players overlap, an older reply, or a query started before a change, must not undo a newer one. A page refresh fetches again, which is how a change made through the MCP server appears.
 - Cleared when the Firebase user changes or ends (`queryClient.clear()`, [accounts spec](ff-accounts-and-sign-in-spec.md) §5.5), so one account never sees another's list.
 - If the query fails, stars and the filter are disabled with an explanation and a retry. A failed load never looks like an empty list.
 - Sample mode keeps the list in memory, marked as sample.
@@ -166,16 +166,16 @@ The frontend's operations enter `persisted/frontend.json`; the backend deploys f
 | WL-10 | A re-ingest of players and teams leaves the list intact | Integration |
 | WL-11 | Star persists across reload and on a second session for the same account | Frontend and integration |
 | WL-12 | Watched-only shows exactly the watched entries; note for those not in the season; empty state | Frontend |
-| WL-13 | A failed call rolls the star back with a message; a failed load isn't shown as empty | Frontend |
+| WL-13 | A failed call rolls the star back with a message; a failed load isn't shown as empty; replies arriving out of order leave the newest state | Frontend |
 | WL-14 | Changing user clears the list | Frontend |
-| WL-15 | An MCP change appears in the app after refresh, and the reverse (WA-04) | **Phase 3**: needs the MCP server |
+| WL-15 | An MCP change appears in the app after refresh, and the reverse (WA-04) | **Phase 3 exit** (owner, 2026-12-02): needs the MCP server |
 
 Existing checks in both repositories must also pass.
 
-**Gate to settle:** the plan's Phase 2 exit asks for every E09.2 criterion, but WL-15 can't run before Phase 3. It is recorded as pending, not passed. The owner decides whether Phase 2 may close with WL-15 moved to the Phase 3 exit.
+**WL-15 (owner, 2026-12-02):** Phase 2 may close without it, because the MCP server doesn't exist yet. It has not been run. It is required, and must pass, before Phase 3 closes.
 
 ## 6. Build order
 
-1. Backend, once migration 0019 is in: migration, module, tests, contract, registered operations.
+1. Backend, once migration 0019 is on `main`: migration, module, tests, contract, registered operations.
 2. Frontend: contract pull, stars, filter, tests.
 3. Verify WL-1 to WL-14. Reconcile the [player explorer spec](ff-player-explorer-spec.md).

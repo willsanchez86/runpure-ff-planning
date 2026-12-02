@@ -1,7 +1,7 @@
 # ADR-0046: Keep one league-agnostic watch list per account
 
 **Status:** Accepted
-**Date:** 2026-12-01 (E09 plan Revision 3: D1–D3); team defenses and signed-out access decided 2026-12-02 · recorded 2026-12-02
+**Date:** 2026-12-01 (E09 plan Revision 3: D1–D3); team defenses and signed-out access decided 2026-12-02 · recorded and text approved 2026-12-02
 **Deciders:** William Sanchez
 
 ## Context
@@ -28,7 +28,7 @@ Columns and operations are in the [watch-list spec](../../specs/ff-watch-list-sp
 | Fit | The pattern `fantasy_roster_slot` already uses |
 | Size of change | One table |
 
-The owner directed the simplest design that supports both kinds. The two-column form is Claude's choice under that direction.
+The owner directed the simplest design that supports both kinds. The two-column form was Claude's proposal under that direction; the owner approved it (2026-12-02).
 
 ### Option B — A generalized entity table
 Ruled out by the owner unless existing requirements need one (2026-12-02). They don't.
