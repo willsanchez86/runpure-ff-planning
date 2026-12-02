@@ -1,6 +1,6 @@
 # Implementation Spec — Platform Integration: Appendix A, Sleeper field mapping
 
-Part of [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md), §1. **Status:** Proposed (Claude, 2026-12-01), for the owner's final technical approval together with the spec's §2 and §6. Written after the owner rejected the JSON-column departure from R9 (2026-12-01) and revised after the owner's answer to Q2 the same day (every scoring key and lineup position kept; excluded settings re-checked against downstream requirements): every Sleeper field is either **mapped** to a typed column or row, or **excluded** with a reason. No JSON, generic key-value or entity-attribute-value structure is used. The same discipline as the nflverse [data dictionary](ff-data-etl-storage-spec-data-dictionary.md).
+Part of [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md), §1. **Status:** Accepted (owner, 2026-12-01: final technical approval of spec v1.4, with implementation directives recorded in spec §12.7). Written after the owner rejected the JSON-column departure from R9 (2026-12-01) and revised after the owner's answer to Q2 the same day (every scoring key and lineup position kept; excluded settings re-checked against downstream requirements): every Sleeper field is either **mapped** to a typed column or row, or **excluded** with a reason. No JSON, generic key-value or entity-attribute-value structure is used. The same discipline as the nflverse [data dictionary](ff-data-etl-storage-spec-data-dictionary.md).
 
 ## A0. Evidence and rules
 
@@ -192,12 +192,12 @@ Keys seen: `auto_continue`, `continued`, `keeper_deadline`, `latest_league_winne
 |---|---|---|---|---|
 | `roster_id` | D | Team number within the league | → `fantasy_team.roster_id` | Integer 1–64; required; unique in the response |
 | `owner_id` | D | The team's owner | → `fantasy_team.owner_source_user_id` | `null` → no owner; else ID rule |
-| `co_owners` | O | Co-managers | → `fantasy_team_co_owner` rows | Array of IDs or absent/`null` (none). Records the `co_owners` capability observation (spec §6.4) |
+| `co_owners` | O | Co-managers | → `fantasy_team_co_owner` rows | Array of IDs, or `null` (none). **Absent** (key missing): not supplied; the stored co-owners stay (spec §2.3). Records the `co_owners` capability observation (spec §6.4) |
 | `league_id` | D | The league | Not stored: must equal the requested league | ID rule |
-| `starters` | D | Lineup in slot order | → `fantasy_roster_slot` rows, group `starter`, `slot_index` = array position | Array of IDs; `"0"` → empty slot (O); at most 64 |
-| `players` | D | Every rostered player | → bench rows: `players` minus starters, reserve and taxi, in `players` order | Array of IDs, at most 128; `null` kept as "not supplied" (collection `INCOMPLETE`, spec §6.3) |
-| `reserve` | D | Injured-reserve players | → rows, group `reserve` | Array or `null` (none) |
-| `taxi` | O | Taxi-squad players | → rows, group `taxi` | Array or absent/`null` (none); records the `taxi` capability observation |
+| `starters` | D | Lineup in slot order | → `fantasy_roster_slot` rows, group `starter`, `slot_index` = array position | Array of IDs; `"0"` → empty slot (O); at most 64. Absent, or `null` outside `pre_draft` / `drafting`: not supplied (rows kept, `lists_supplied` 0) |
+| `players` | D | Every rostered player | → bench rows: `players` minus starters, reserve and taxi, in `players` order | Array of IDs, at most 128. Absent, or `null` outside `pre_draft` / `drafting`: not supplied, never treated as empty (bench rows kept, `lists_supplied` 0, collection `INCOMPLETE`, spec §6.3) |
+| `reserve` | D | Injured-reserve players | → rows, group `reserve` | Array or `null` (none). Absent: not supplied (rows kept, `lists_supplied` 0) |
+| `taxi` | O | Taxi-squad players | → rows, group `taxi` | Array or `null` (none). Absent: not supplied (rows kept, `lists_supplied` 0; stored taxi players still in `players` stay taxi). Records the `taxi` capability observation |
 | `settings.wins`, `.losses`, `.ties` | D | Season record | → `fantasy_team.wins`, `losses`, `ties` | Integer 0–65,535; absent → `NULL` |
 | `settings.fpts` + `settings.fpts_decimal` | D | Points for: whole part and hundredths | → `fantasy_team.points_for` | `fpts + fpts_decimal / 100` → `DECIMAL(7,2)`; `fpts_decimal` 0–99; both absent → `NULL` |
 | `settings.fpts_against` + `settings.fpts_against_decimal` | D | Points against | → `fantasy_team.points_against` | As above |
@@ -219,8 +219,8 @@ Player IDs in all lists follow the ID rule, except team-defense codes (for examp
 | `custom_points` | D | Commissioner's manual override | → `source_custom_points` | As `points` |
 | `starters` | D | Lineup in slot order | → `fantasy_matchup_slot` rows, group `starter` | As rosters; `"0"` → empty slot |
 | `players` | D | Every player on the team that week | → bench rows: `players` minus starters | As rosters |
-| `starters_points` | C | Points per starter, aligned with `starters` | → starter rows' `source_points` | Array of finite numbers, same length as `starters`; absent → `NULL` per slot. Records the `player_scores` capability observation |
-| `players_points` | C | Points per player, keyed by player ID | → bench rows' `source_points` (and starters' when `starters_points` is absent) | Object of ID → finite number; absent → `NULL` |
+| `starters_points` | C | Points per starter, aligned with `starters` | → starter rows' `source_points` | Array of finite numbers, same length as `starters`; `null` element → `NULL`. Absent: not supplied; a stored value is kept, never overwritten with `NULL` (spec §2.3); a new row gets `NULL`. Records the `player_scores` capability observation |
+| `players_points` | C | Points per player, keyed by player ID | → bench rows' `source_points` (and starters' when `starters_points` is absent) | Object of ID → finite number. Absent: as `starters_points` |
 
 ## A10. Transactions — `GET /league/{league_id}/transactions/{round}` (round = week)
 
@@ -257,3 +257,30 @@ Player IDs in all lists follow the ID rule, except team-defense codes (for examp
 ## A12. Players map — `GET /players/nfl` (never stored)
 
 Approved use: labels for unresolved Sleeper IDs only, held in memory (spec §1). Read per requested ID: `full_name` (or `first_name` and `last_name`), `position`, `team`. Nothing from it is written to the database; every other field is ignored.
+
+## A13. Live verification register (owner, 2026-12-01)
+
+Every meaning or shape below rests on inference or the 2023 capture. Each is checked against recorded fixtures of real responses as the first step of live verification (task 10, PI-T11), once the owner records permission (D-018). Until then, no feature presents these as fact. Status changes only with fixture evidence; a disproved meaning is a spec change.
+
+| # | Field | What is unverified | Status |
+|---|---|---|---|
+| 1 | `settings.type` | Codes 0 redraft, 1 keeper, 2 dynasty | Unverified |
+| 2 | `settings.league_average_match` | 0 off, 1 on; other codes | Unverified |
+| 3 | `settings.playoff_type`, `playoff_round_type`, `playoff_seed_type` | Every code's meaning | Unverified |
+| 4 | `settings.reserve_allow_na`, `_dnr`, `_cov` | Which statuses `na`, `dnr`, `cov` are | Unverified |
+| 5 | `settings.taxi_years`, `taxi_deadline` | Experience limit; deadline week, 0 = none | Unverified |
+| 6 | `settings.capacity_override` | Meaning, and whether it is a boolean | Unverified |
+| 7 | `settings.waiver_type` | Codes; 2 = bidding budget | Unverified |
+| 8 | `settings.waiver_day_of_week` | Day numbering | Unverified |
+| 9 | `settings.daily_waivers_hour` | Time zone | Unverified |
+| 10 | `settings.daily_waivers_days` | Packed encoding (5461 in the capture) | Unverified |
+| 11 | `settings.daily_waivers_last_ran` | Meaning and unit | Unverified |
+| 12 | `settings.trade_deadline` | Week meaning; which values mean no deadline | Unverified |
+| 13 | `settings.veto_auto_poll` | Meaning | Unverified |
+| 14 | Every mapped `settings` boolean | Only 0 and 1 sent (a boolean column rejects anything else) | Unverified |
+| 15 | `previous_league_id` `"0"` | Means none | Unverified |
+| 16 | Roster `co_owners`, `taxi`; matchup `starters_points`, `players_points` | Presence, `null` versus absent, and shape (evidence O or C) | Unverified |
+| 17 | Starter `"0"` | Marks an empty slot | Unverified |
+| 18 | Roster `players` / `starters` `null` | Occurs only before or during the draft | Unverified |
+| 19 | Excluded `settings.last_report` | Meaning; confirm no requirement needs it | Unverified |
+| 20 | Settings, scoring and metadata key lists | Current key sets match the 2023 capture; new keys reported by `platform.unmapped_field` | Unverified |
