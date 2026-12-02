@@ -2,7 +2,7 @@
 
 **The watch list in the backend (E09.1) and the Player explorer (E09.2): table, GraphQL operations, stars and the watched-only filter.**
 
-**Date:** 2026-12-02 · **Version:** v1.0 · **Status:** Approved (owner, 2026-12-02). No code exists.
+**Date:** 2026-12-02 · **Version:** v1.1 · **Status:** Approved (owner, 2026-12-02). Built 2026-12-02 on the `e09-phase2-watch-list` branches, not merged (§7).
 **Implements:** [`prds/feature-watch-list-and-ai-access.md`](../prds/feature-watch-list-and-ai-access.md) WA-01 to WA-04; [`prds/feature-player-explorer.md`](../prds/feature-player-explorer.md) (stars, watched-only filter).
 **Builds on:** [player explorer spec](ff-player-explorer-spec.md), [frontend foundation spec](ff-frontend-foundation-spec.md) §5–§6.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -179,3 +179,23 @@ Existing checks in both repositories must also pass.
 1. Backend: migration, module, tests, contract, registered operations.
 2. Frontend: contract pull, stars, filter, tests.
 3. Verify WL-1 to WL-14. Reconcile the [player explorer spec](ff-player-explorer-spec.md).
+
+## 7. Build record (2026-12-02)
+
+| What | Result |
+|---|---|
+| Migration 0020 | Key types match `users`, `player` and `team` after 0019. Applied only to isolated test databases |
+| WL-1 to WL-11 (backend part) | Pass: backend suite 178 of 178 on a throwaway MySQL 8.4 |
+| WL-11 to WL-14 (frontend) | Pass: frontend suite 113 of 113; format, lint, typecheck and build pass |
+| WL-11, WL-12, WL-13 in a real browser | Pass, 9 of 9: Chrome, the built app, the real GraphQL server and SQL, real NFL data in an isolated database. Only the Firebase token check was replaced, by a synthetic account |
+| With a real Firebase sign-in | NOT RUN |
+| WL-15 | NOT RUN. Phase 3 exit |
+
+Details settled while building:
+
+- **Late replies (§4.2):** a reply changes only the IDs it names. A list read that overlapped a change is read again.
+- **After a failed change (§4.1):** the saved list is loaded again, because the change may have reached the server.
+- **IDs are compared exactly**, so a trailing space is a different ID. An ID that isn't 1 to 16 printable ASCII characters is `BAD_INPUT`.
+- **`ClearWatchList` is registered but no screen uses it.**
+- **Existing safety tests** list the new table, its three foreign keys and its delete. A test limits that delete to the account's own rows.
+- **The team table holds old codes** (LAR, OAK, SD, STL), so the explorer lists those team defenses and they can be starred. Unchanged here.

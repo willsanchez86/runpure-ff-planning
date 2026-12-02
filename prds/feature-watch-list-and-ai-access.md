@@ -8,7 +8,7 @@
 
 |  |  |
 | --- | --- |
-| **Status** | **Design** — requirements and scope approved (owner, 2026-12-02). Specs approved the same day, except the access-control production details (provisional until Phase 6) and evaluation Part 2 (not written until after Phase 4). Nothing is implemented, accepted or deployed. Automated feasibility checks passed (Phase 0A); the real Claude sign-in test (Phase 0B) has **not** been run and must pass before Phase 6 |
+| **Status** | **Build** — requirements and scope approved (owner, 2026-12-02). Specs approved the same day, except the access-control production details (provisional until Phase 6) and evaluation Part 2 (not written until after Phase 4). The watch list (Phase 2) is built and automatically verified, not merged or accepted ([build record](../specs/ff-watch-list-spec.md)). Nothing else is implemented, and nothing is deployed. Phase 3 and collecting the Phase 4 traces are authorized (owner, 2026-12-02); Phase 5 is not. Automated feasibility checks passed (Phase 0A); the real Claude sign-in test (Phase 0B) has **not** been run and must pass before Phase 6 |
 | **Serves** | Keeping track of players you care about, in the app and through an AI client |
 | **Viewing data** | Needs no league. App: Phase 2. AI clients: Phase 3 locally, Phase 7 hosted |
 | **Making changes** | Your own watch list only. Nothing on any fantasy platform |
@@ -131,9 +131,9 @@ None.
 
 1. **Phase 0A** — automated feasibility checks: done.
 2. **Phase 1** — planning documents: this change.
-3. **Phase 2** — watch list in the backend and frontend. Authorized (owner, 2026-12-02) once the Phase 1 changes are merged (migration 0019, the other condition, is in the backend).
-4. **Phase 3** — the four GraphQL reads, MCP server, agent and traces, local only. WA-04 must pass before it closes.
-5. **Phase 4** — observation: 100 traces, the owner labels at least the first 30.
+3. **Phase 2** — watch list in the backend and frontend. Built 2026-12-02, not merged.
+4. **Phase 3** — the four GraphQL reads, MCP server, agent and traces, local only. WA-04 must pass before it closes. Authorized (owner, 2026-12-02).
+5. **Phase 4** — observation: 100 traces, the owner labels at least the first 30. Collecting the traces is authorized (owner, 2026-12-02).
 6. **Phase 5** — evaluation design and development baseline.
 7. **Phase 0B** — real Claude sign-in test. Must pass before Phase 6.
 8. **Phase 6** — access control. The final held-out campaign follows this phase or Phase 7 (O12).
