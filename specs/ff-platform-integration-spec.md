@@ -478,7 +478,7 @@ Mutation failures are `GraphQLError`s with `extensions.code`: `BAD_INPUT`, `NOT_
 
 ## 7. Structured logging
 
-`src/lib/log.ts` (built): `logEvent(event, fields)` writes one JSON line through `console`. Never tokens, headers, usernames or payloads. Events: `graphql.operation`, `sleeper.call` (resource, outcome, status, attempts, retried, ms), `platform.cache` (resource, fresh/stale/miss/cooldown), `platform.sync` (job, leagues, ms, outcome, rows changed, unresolved, invalidations), `platform.correction`, `platform.anomaly`, `platform.unmapped_field` (field paths only), `platform.error`. No metrics tables.
+`src/lib/log.ts` (built): `logEvent(event, fields)` writes one JSON line through `console`. Never tokens, headers, usernames or payloads. Events: `graphql.operation`, `sleeper.call` (resource, outcome, status, attempts, retried, ms), `platform.cache` (resource, fresh/stale/miss/cooldown), `platform.sync` (job, leagues, ms, outcome, rows changed, unresolved, invalidations), `platform.correction`, `platform.anomaly`, `platform.unmapped_field` (field paths only), `platform.error`, `platform.retry` (a deadlock or natural-key duplicate retried once, §2.3 step 4; added during the build). No metrics tables.
 
 ## 8. Frontend contract (documented; no screens in this slice)
 
@@ -517,7 +517,7 @@ Built per [player explorer spec](ff-player-explorer-spec.md) §6.1 and §9.1. Re
   - Task 4 `e4de325`: identity resolution.
   - Normalization `7511a7b`; tasks 6–7 `4c392a0`: models, refresh, removal (only for supplied lists), referenced members, discovery, capabilities, health, first import, daily job (registered at 06:30; skipped while live calls are off).
   - Task 8 `3a5266b`: GraphQL contract; the printed schema matches §6.1 exactly (types, fields, arguments, nullability, enums). Per-request loading uses a memo keyed by the request context instead of the DataLoader package (no new dependency); cached loads never cross requests or accounts.
-- **NOT RUN:** the database checks (schema check, the platform integration tests for PI-T01–T10 on fixtures, the GraphQL two-account tests) need `TEST_DATABASE_URL`; migration 0018 is not yet applied to any database. Task 9's log output is not yet inspected. PI-T11 stays blocked (D-018).
+- **Database checks run, 2026-12-01:** `runpure_test` built from `sql/0001`–`0018` in a local MySQL 8.4 (migration 0018 applied without error), then the full suite: **135 tests, all passing**, including the extended schema check, the platform integration tests (PI-T01–T05, PI-T07, PI-T08 and the §5.5 corrections on fixtures) and the GraphQL two-account tests. They found one defect, fixed in backend `09559e9`: GraphQL judged freshness on the wall clock instead of the services' clock. Test files now run one at a time so suites sharing the test database don't interfere. Task 9: the log carried only the §7 events and `platform.retry`; no tokens, headers, usernames or payloads. Still open: task 10's independent review; PI-T11 blocked (D-018); migration 0018 not applied to the dev database.
 - `npm audit --omit=dev`: 2 critical and 6 moderate advisories in transitive dependencies, unchanged from `main` (the lockfile is not touched by this work).
 - Nothing is merged or pushed.
 
