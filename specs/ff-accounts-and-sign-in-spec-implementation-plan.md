@@ -1,6 +1,6 @@
 # Accounts and Sign-in — Implementation Plan
 
-**Date:** 2026-12-02 · **Status:** Approved (owner, 2026-12-02), with [the spec](ff-accounts-and-sign-in-spec.md) it builds. Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`): exactly the code below. Not merged. Section V and the browser check (F7 step 3) are not done.
+**Date:** 2026-12-02 · **Status:** Approved (owner, 2026-12-02), with [the spec](ff-accounts-and-sign-in-spec.md) it builds. Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`): exactly the code below, except that since 2026-12-02 (owner) the Firebase key comes from `FIREBASE_SERVICE_ACCOUNT` instead of a key file's path. Not merged. Section V and the browser check (F7 step 3) are not done.
 **Branch:** `auth` in each repo · **Acceptance:** A1–A14, spec §8.
 
 **This code has been run.** On 2026-12-02 it was built in throwaway copies of backend `7522d79` and frontend `6cd2e23`, outside the repos.
@@ -2880,7 +2880,7 @@ test("an old link offers a new one", async () => {
 **Set up (owner)**
 - [ ] **1.** Firebase: turn on Google and Email link; keep one account per email; check `localhost` is allowed.
 - [ ] **2.** Frontend `.env.local`: the four Firebase settings, and the API as the data source.
-- [ ] **3.** Backend: service-account key file outside the repo, `GOOGLE_APPLICATION_CREDENTIALS` set, sign-in bypass off.
+- [ ] **3.** Backend: service-account key in `FIREBASE_SERVICE_ACCOUNT`, sign-in bypass off.
 - [ ] **4.** Back up the database, stop the backend, run `0019`, start the new backend.
 
 **Check**

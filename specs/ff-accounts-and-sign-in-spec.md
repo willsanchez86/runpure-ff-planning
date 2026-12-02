@@ -303,7 +303,7 @@ Works at phone width. Every field has a label. Errors use `role="alert"`, progre
 
 1. Firebase console: turn on Google and Email link; keep one account per email; check that `localhost` is an authorized domain.
 2. Frontend `.env.local`: the four public Firebase settings and the API data source.
-3. Backend: the service-account key file outside the repo, set through `GOOGLE_APPLICATION_CREDENTIALS`; sign-in bypass off.
+3. Backend: the service-account key (the JSON Firebase downloads) in the `FIREBASE_SERVICE_ACCOUNT` setting (owner, 2026-12-02; replaces a key file's path); sign-in bypass off.
 4. Development database: back it up, stop the backend, apply `sql/0019_accounts.sql`.
 
 Spark sends 5 sign-in emails a day, so email-link tests are limited. Automated tests don't use Firebase.
