@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-02 · **Version:** v0.1 · **Status:** Proposed. Written by Claude for owner review; no code is written from it until the owner approves it. The decisions in §0.1 are the owner's; everything in §0.2 is proposed.
+**Date:** 2026-12-02 · **Version:** v0.2 · **Status:** Proposed. Written by Claude for owner review; no code is written from it until the owner approves it. The decisions in §0.1 are the owner's; everything in §0.2 is proposed.
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -25,19 +25,17 @@
 | [ADR-0043](../design/decisions/ADR-0043-name-the-account-tables-users-user-logins-user-platforms-and-user-leagues.md) | Table names |
 | Owner, 2026-12-02 | Email link: the email is never in the link. The same browser finishes automatically from the saved email; otherwise a screen asks for the email |
 | Owner, 2026-12-02 | The sign-in button is disabled and shows visible progress while the backend works |
-| Owner, 2026-12-02 | Role-based permissions deferred until before deployment; `is_operator` is not used by this work |
+| Owner, 2026-12-02 | Role-based permissions deferred until before deployment; `is_operator` is not used by this work, so the column stays, always `false` (§3.2) |
 
 ### 0.2 Proposed (Claude), awaiting owner review
 
 | ID | Section | Proposal |
 |---|---|---|
-| P1 | §4.1 | One mutation, `signIn: User!`, with no arguments |
-| P2 | §4.2 | A refused account gets HTTP 403 with the GraphQL code `ACCOUNT_REQUIRED` |
-| P3 | §5.2 | The frontend sends `signIn` whenever the current Firebase sign-in is not yet confirmed as recorded |
-| P4 | §5.3 | Up to 3 automatic retries, after 1, 2 and 4 seconds; each call times out after 10 seconds |
-| P5 | §6 | Screen layouts, wording and the route `/sign-in/email` |
-| P6 | §3.2 | `is_operator` stays as an unused column, always `false` |
-| P7 | §4.4 | The local sign-in bypass (`AUTH_MODE=disabled`) uses the ID `local-dev`, records nothing and still can't connect a platform |
+| P1 | §4.1, §4.2 | The names: mutation `signIn`, and code `ACCOUNT_REQUIRED` on the existing 403 |
+| P2 | §5.2 | A page reload is not a new sign-in |
+| P3 | §5.3 | The numbers: 3 retries after 1, 2 and 4 seconds; 10-second timeout |
+| P4 | §2, §6 | Layouts, wording and the route `/sign-in/email`; everyone lands on `/players`, as today |
+| P5 | §4.4 | The local sign-in bypass uses the ID `local-dev`, records nothing and still can't connect a platform |
 
 ## 1. Scope
 
