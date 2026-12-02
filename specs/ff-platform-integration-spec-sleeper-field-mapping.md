@@ -28,7 +28,7 @@ A `null` body means the user doesn't exist (`NOT_FOUND`).
 
 | Field | Ev. | Meaning | Decision | Transformation and validation |
 |---|---|---|---|---|
-| `user_id` | D | Stable account ID; Sleeper says to store it rather than the username | → `platform_user.source_user_id`; `platform_connection.source_user_id` | ID rule; required |
+| `user_id` | D | Stable account ID; Sleeper says to store it rather than the username | → `platform_user.source_user_id`; `user_platforms.source_user_id` | ID rule; required |
 | `username` | D | Login handle; can change | → `platform_user.username` | String, 1–64 characters; optional |
 | `display_name` | D | Name shown in Sleeper | → `platform_user.display_name` | String, ≤ 64 characters; optional |
 | `avatar` | D | Avatar image hash | Excluded: a picture of a person; no requirement uses it | — |

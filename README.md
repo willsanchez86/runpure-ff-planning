@@ -16,7 +16,7 @@ Every planning document for Runpure FF (Fantasy Workbench): PRDs, system design,
 | [`governance/work-tracking-and-completion.md`](governance/work-tracking-and-completion.md) | Work tracking: remaining work, blockers, status, evidence and closure (owner-approved 2026-11-19; tracker: GitHub Issues in this repo) |
 | [`governance/templates.md`](governance/templates.md) | Templates for ADRs, PRDs, the system design and the test & deployment plan; ADR rules and lifecycle |
 | `design/reviews/` | Dated working records: decision reviews, the Phase 1 remaining-work tracker, external PRD reviews |
-| `specs/` | Implementation specs, one per built piece (Data ETL & storage with its data dictionary, the frontend foundation, the Phase 1 screens) |
+| `specs/` | Implementation specs, one per built piece (Data ETL & storage with its data dictionary, the frontend foundation, the Phase 1 screens, platform integration, accounts and sign-in) |
 | `research/` | Research behind the decisions, with sources |
 | `prototypes/` | Working mock-ups on sample data; `ff-workbench-sample-data.html` is the Weekly review & analytics working version (open it in a browser) |
 | [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md) | The rules every agent follows here (CLAUDE.md imports AGENTS.md) |
