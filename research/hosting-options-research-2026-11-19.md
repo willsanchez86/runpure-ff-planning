@@ -1,5 +1,7 @@
 # Hosting options — research (2026-11-19)
 
+> **Updated 2026-12-02 (owner, E09 D23, D33):** the budget below is replaced for the first hosted release: hosting must be **free**. The release no longer waits for league integration, and adds an authorization server and an MCP server ([system design](../design/system-design.md) §6). The rest is kept as written.
+
 **Question:** where to host the three pieces — always-on Node backend (Express + pipeline, ADR-0008), MySQL (ADR-0005), Next.js frontend (ADR-0002) — under the owner's constraints (owner, 2026-11-19): ≤ $15/month, free tiers strongly preferred where the compromises are acceptable, one provider preferred, first deploy ASAP after the auth milestone.
 **Workload facts:** ~410 MB in MySQL today (ETL spec §7.3); backend idles low (one user, one daily 06:00 ET ingest; the later live tier polls during game windows); the pipeline needs real MySQL behaviour — session `TEMPORARY` staging tables, foreign keys. The backend refuses to start in production with auth disabled, so the auth milestone gates public reachability.
 **Earlier research:** [`mysql-hosting-options-research-2026-11-08.md`](mysql-hosting-options-research-2026-11-08.md) (MySQL-only; provider pricing below supersedes its numbers where they differ).

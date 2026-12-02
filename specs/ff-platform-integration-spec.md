@@ -296,7 +296,7 @@ An inactive connection reports `status: INACTIVE` with its last health. Health i
 
 ### 6.1 Schema
 
-The backend has no `Mutation` type yet; this adds the first (Pothos `builder.mutationType`). Timestamps are ISO-8601 UTC `String`s, as `DataFreshness` and `JobRun` already use. New type names don't collide with existing ones (`DataFreshness`, `Team`, `Player`, `User`).
+The backend had no `Mutation` type when this was written; this adds the first (built, backend `74f8d9a`; later features such as the E09 watch list extend it) (Pothos `builder.mutationType`). Timestamps are ISO-8601 UTC `String`s, as `DataFreshness` and `JobRun` already use. New type names don't collide with existing ones (`DataFreshness`, `Team`, `Player`, `User`).
 
 ```graphql
 enum PlatformCode { SLEEPER }

@@ -1,13 +1,13 @@
 # Documentation Suite — Runpure FF
 
-**Last updated:** 2026-11-18
+**Last updated:** 2026-12-02
 **Purpose:** which planning documents exist, what each is for, where it lives, and how it changes. Lifecycle stages and handoffs are defined in [`delivery-lifecycle.md`](delivery-lifecycle.md); this suite remains authoritative for document ownership, approval, baselining, and location. Blank structures for each are in [`governance/templates.md`](templates.md). Background research: [`research/minimal-planning-document-suite-research-2026-11-05.md`](../research/minimal-planning-document-suite-research-2026-11-05.md).
 
 ---
 
 ## 1. Where documents live
 
-**One home per document.** Every planning document lives in this repository (`runpure-ff-planning`), as markdown, under version control and the doc check. Code lives in separate repositories (`runpure-ff-backend`, `runpure-ff-frontend`; ADR-0008, which still holds after its 2026-11-27 revision); a code repo may link to a planning document but never keeps its own copy.
+**One home per document.** Every planning document lives in this repository (`runpure-ff-planning`), as markdown, under version control and the doc check. Code lives in separate repositories (`runpure-ff-backend`, `runpure-ff-frontend`, and from E09 Phase 3 `runpure-ff-ai-mcp`; ADR-0008, which still holds after its 2026-11-27 revision); a code repo may link to a planning document but never keeps its own copy.
 
 Earlier copies of the PRDs and the 2026-11-08 open-decisions review were online documents; they were moved here on 2026-11-09 and the online copies are no longer maintained.
 
@@ -52,7 +52,7 @@ The project owner (William Sanchez) is the only approver. Claude may draft and p
 | **Implementation specs** | How one piece is built: sources, schema, jobs, sequencing | `specs/` (the ETL spec now; one per other PRD, written just before that piece is built) | — (follows the ETL spec's shape) |
 | **Master Test & Deployment Plan** (MTDP) | Acceptance matrix, CI/CD, rollback | `design/mtdp.md`; not written yet, required before the first hosted deploy | §4 |
 | **Research** | Evidence behind decisions, with sources | `research/<topic>-research-YYYY-MM-DD.md` | — |
-| **Decision reviews** | Dated working records of a review of open decisions | `design/reviews/` | — |
+| **Decision reviews** | Dated working records of a review of open decisions, and dated records of an epic's approved direction and execution instructions (E09). They never override a PRD, ADR or spec | `design/reviews/` | — |
 | **Prototypes** | Working mock-ups on sample data that a PRD builds from; not the product | `prototypes/` | — |
 | **Delivery lifecycle** | Workflow stages, handoffs and document-to-lifecycle mapping; does not replace this suite’s governance rules | [`governance/delivery-lifecycle.md`](delivery-lifecycle.md) | — |
 | **Work tracking & completion** | Status, remaining-work visibility and evidence needed to close work items; not a replacement for PRDs or the decision log. Designated tracker (owner, 2026-11-19): GitHub Issues in `runpure-ff-planning`; `design/reviews/` records are historical | [`governance/work-tracking-and-completion.md`](work-tracking-and-completion.md) | — |

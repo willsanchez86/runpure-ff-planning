@@ -1,5 +1,7 @@
 # Hosting requirements brief — Fantasy Workbench (2026-11-19)
 
+> **Updated 2026-12-02 (owner, E09 D23, D33):** the budget below is replaced for the first hosted release: hosting must be **free**. The release no longer waits for league integration, and adds an authorization server and an MCP server ([system design](../design/system-design.md) §6). The rest is kept as written.
+
 **Purpose:** a self-contained hand-off for evaluating hosting options from scratch. Deliberately names **no candidate providers**, so an independent search is unanchored. Authoritative source: the system design §6 (`design/system-design.md`); this copy restates it without repository-internal references.
 
 ## The application

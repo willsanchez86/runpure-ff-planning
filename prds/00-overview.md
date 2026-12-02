@@ -2,7 +2,7 @@
 
 **The feature and infrastructure PRDs, each in its own file in `prds/`. This page holds what they share: how they fit together, what each platform allows, the terms every page uses, and the deferred features not yet scheduled.**
 
-**Created:** 2026-11-04 · **Owner:** William Sanchez · **Last updated:** 2026-12-01 (reconciled with ADR-0031 as revised in place the same day — explicit field mapping, every scoring key and lineup position kept: the League term is unchanged. Earlier the same day: the owner's Sleeper integration decisions: tracker IDs mapped to these pages; the League term covers seasons already collected; historical snapshots are not part of the Platform connections Sleeper slice; league caching follows per-resource freshness limits; Sleeper's 2026-11-17 Terms of Use noted). Earlier 2026-11-18 (PRD review applied — live-data/snapshot/verification contract, capability matrix, league-aware terms ([2026-11-18 review](../design/reviews/2026-11-18-chatgpt_PRD_Review_and_Recommendations.docx)); same day, the owner's restructure: Waivers & trades split into Lineup management — absorbing Game-day lineup center — and Trades; News & updates, Weather and Projections & rankings PRDs added; Deferred features section added; deployment held until real league integration). Earlier 2026-11-15 (IDP default-scoring definition added to Shared terms during the prototype→PRD reconciliation). Earlier 2026-11-09 (moved from the online PRD doc into the planning repo; multi-user design (ADR-0001), document locations and the dependency diagram brought up to date)
+**Created:** 2026-11-04 · **Owner:** William Sanchez · **Last updated:** 2026-12-02 (epic E09: Watch list and AI access added; the first hosted release no longer waits for league integration and must be free; tracker IDs E08, F18 and E09). Earlier 2026-12-01 (reconciled with ADR-0031 as revised in place the same day — explicit field mapping, every scoring key and lineup position kept: the League term is unchanged. Earlier the same day: the owner's Sleeper integration decisions: tracker IDs mapped to these pages; the League term covers seasons already collected; historical snapshots are not part of the Platform connections Sleeper slice; league caching follows per-resource freshness limits; Sleeper's 2026-11-17 Terms of Use noted). Earlier 2026-11-18 (PRD review applied — live-data/snapshot/verification contract, capability matrix, league-aware terms ([2026-11-18 review](../design/reviews/2026-11-18-chatgpt_PRD_Review_and_Recommendations.docx)); same day, the owner's restructure: Waivers & trades split into Lineup management — absorbing Game-day lineup center — and Trades; News & updates, Weather and Projections & rankings PRDs added; Deferred features section added; deployment held until real league integration). Earlier 2026-11-15 (IDP default-scoring definition added to Shared terms during the prototype→PRD reconciliation). Earlier 2026-11-09 (moved from the online PRD doc into the planning repo; multi-user design (ADR-0001), document locations and the dependency diagram brought up to date)
 
 Fantasy Workbench is a personal web app for managing all of your fantasy football leagues on Sleeper, Yahoo and ESPN from one place. You are the first user, and the only one at launch; the app is designed so more users can be added without rework ([ADR-0001](../design/decisions/ADR-0001-design-for-multiple-users-from-day-one.md)). There are no real-money features and no public launch, so success means fewer missed lineup decisions and less time spent, not sign-ups or revenue.
 
@@ -29,7 +29,7 @@ Every feature and infrastructure page uses the same sections in the same order (
 | **Build** | Code is being written to the spec |
 | **Verification** | Built; being tested against the PRD's success measures |
 | **In use (local)** | Merged and used day to day, running locally; hosted deployment deferred |
-| **Deployed** | Running hosted (none yet — deployment waits for real league integration) |
+| **Deployed** | Running hosted (none yet). The first hosted release is E09's slice; it doesn't wait for league integration (owner, E09 D33, replacing the 2026-11-18 rule) |
 
 ## How the features fit together
 
@@ -39,6 +39,7 @@ flowchart LR
   pc["Platform connections<br/>viewing phase, then changes phase"]
   pe["Player explorer<br/>no league needed"]
   pr["Projections & rankings<br/>projections phase, no league needed"]
+  wl["Watch list & AI access<br/>E09, no league needed"]
   lm["Lineup management"]
   tr["Trades"]
   wr["Weekly review & analytics<br/>view only"]
@@ -58,6 +59,8 @@ flowchart LR
   pe --> tr
   pe --> wr
   pe --> news
+  etl --> wl
+  pe --> wl
   pr --> lm
   pr --> tr
   lm --> tr
@@ -65,7 +68,7 @@ flowchart LR
 
 Arrows point from what is needed to what needs it, as listed in the table below.
 
-Player explorer needs no league, so it's built first. Projections & rankings also needs no league, so its phase runs alongside the league work. Every league-based feature waits until Platform connections can view data. Weekly review & analytics never makes changes, so it has no second-phase work.
+Player explorer needs no league, so it's built first. Projections & rankings also needs no league, so its phase runs alongside the league work. Watch list and AI access (E09) needs no league either and has its own phases. Every league-based feature waits until Platform connections can view data. Weekly review & analytics never makes changes, so it has no second-phase work.
 
 **Phase 1** recreates Sleeper's screens with no leagues connected: the player list, player cards, and NFL scores and schedule, filled with player and NFL data. League integration (Platform connections) starts in a later phase. A screen that needs a league to make sense may use a simulated redraft league.
 
@@ -80,11 +83,14 @@ Player explorer needs no league, so it's built first. Projections & rankings als
 
 **Deployment:** the hosting decision and deployment preparation begin now (owner, 2026-11-19, lifting the 2026-11-18 deferral): hosting research → hosting ADR(s) → MTDP → production hardening. The existing deploy gates are unchanged (MTDP before the first hosted deploy; the auth milestone before the app is publicly reachable — the backend refuses production with auth disabled). Until deployed, everything runs locally.
 
+**First hosted release (owner, E09 D23 and D33; 2026-12-02):** E08 owns deployment and operations. The release is the backend with its scheduler and nflverse ingestion, MySQL, the authorization server and the MCP server. It doesn't depend on league integration. Hosting must be **free**, which replaces the earlier US$15 a month allowance for this release. Frontend hosting is open (O11). The provider is chosen in Phase 7 from measured use (O1). F18's Master Test & Deployment Plan and authentication before public reachability still apply.
+
 ## Features and infrastructure
 
 | Page | Type | Journey it serves | Viewing data | Making changes | Needs first |
 | --- | --- | --- | --- | --- | --- |
-| [Player explorer](feature-player-explorer.md) | Feature PRD | Looking up and comparing any player | Before anything else, no league needed | None, view only | Data ETL & storage |
+| [Player explorer](feature-player-explorer.md) | Feature PRD | Looking up and comparing any player | Before anything else, no league needed | Your own watch list (E09) | Data ETL & storage |
+| [Watch list and AI access](feature-watch-list-and-ai-access.md) | Feature PRD | Keeping track of players, in the app and through an AI client | E09 phases, no league needed | Your own watch list only | Player explorer, Data ETL & storage, sign-in (F03) |
 | [NFL scores & schedule](feature-nfl-scores-and-schedule.md) | Feature PRD | Every game by week: scores, byes, detail | Phase 1, no league needed | None, view only | Data ETL & storage |
 | [Lineup management](feature-lineup-management.md) | Feature PRD | The weekly roster loop: game-day check and live board, waivers, adds/drops, starts/sits; weekly team snapshots | Viewing phase | Changes phase | Player explorer, Platform connections, Data ETL & storage, Projections & rankings, shared terms |
 | [Trades](feature-trades.md) | Feature PRD | Weighing, hunting and executing trades; the private buy/sell list | Viewing phase | Changes phase | Player explorer, Platform connections (live roster/settings reads), Data ETL & storage, Projections & rankings; Lineup management's snapshots for history only |
@@ -105,6 +111,8 @@ Player explorer needs no league, so it's built first. Projections & rankings als
 | E04 Fantasy Platform Integration · F08 Platform Connections | [Platform connections](infra-platform-connections.md) |
 | F09 | [Lineup management](feature-lineup-management.md) (waiver eligibility, free-agent finder) |
 | F11 Projections & Rankings | [Projections & rankings](feature-projections-and-rankings.md) |
+| E08 · F18 | Platform deployment and operations; the Master Test & Deployment Plan. No PRD yet; requirements: [system design](../design/system-design.md) §6–§7 |
+| E09 (E09.1 to E09.9) | [Watch list and AI access](feature-watch-list-and-ai-access.md) |
 | M02 Viewing | The Viewing phase |
 
 ## How the documents fit together
@@ -113,7 +121,7 @@ PRDs say what's needed and why; implementation specs say how it's built; ADRs re
 
 | Document | Type | Answers | Where it lives |
 | --- | --- | --- | --- |
-| Player explorer, NFL scores & schedule, Lineup management, Trades, Weekly review & analytics, News & updates, Weather, Projections & rankings | PRD | What you need and why | `prds/feature-*.md` |
+| Player explorer, Watch list and AI access, NFL scores & schedule, Lineup management, Trades, Weekly review & analytics, News & updates, Weather, Projections & rankings | PRD | What you need and why | `prds/feature-*.md` |
 | Platform connections | Technical PRD | What the features need from Sleeper, Yahoo and ESPN | [`prds/infra-platform-connections.md`](infra-platform-connections.md) |
 | Data ETL & storage | Technical PRD | What the features need from the data layer | [`prds/infra-data-etl-and-storage.md`](infra-data-etl-and-storage.md) |
 | Data ETL & storage spec | Implementation spec | How the data layer is built | [`specs/ff-data-etl-storage-spec.md`](../specs/ff-data-etl-storage-spec.md) |
