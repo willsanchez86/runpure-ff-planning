@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-02 · **Version:** v0.3 · **Status:** Proposed. Written by Claude for owner review; no code is written from it until the owner approves it. The decisions in §0.1 are the owner's; everything in §0.2 is proposed.
+**Date:** 2026-12-02 · **Version:** v0.4 · **Status:** Proposed. Written by Claude for owner review; no code is written from it until the owner approves it. The decisions in §0.1 are the owner's; everything in §0.2 is proposed.
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -21,7 +21,7 @@
 | [ADR-0017](../design/decisions/ADR-0017-use-graphql-for-the-backend-api.md) | The sign-in call is a GraphQL mutation sent by POST; no separate endpoint |
 | [ADR-0040](../design/decisions/ADR-0040-create-an-account-on-first-sign-in-open-to-anyone.md) | Open sign-up; the backend is called on every sign-in with only the token and decides who is new; retries; blocked without an account |
 | [ADR-0041](../design/decisions/ADR-0041-record-every-sign-in-in-user-logins.md) | One `user_logins` row per sign-in |
-| [ADR-0042](../design/decisions/ADR-0042-use-the-firebase-uid-as-the-account-id.md) | The Firebase uid is the account ID |
+| [ADR-0042](../design/decisions/ADR-0042-use-the-firebase-uid-as-the-account-id.md) | The Firebase uid is the account ID, `VARCHAR(50)` |
 | [ADR-0043](../design/decisions/ADR-0043-name-the-account-tables-users-user-logins-user-platforms-and-user-leagues.md) | Table names |
 | Owner, 2026-12-02 | Email link: the email is never in the link. The same browser finishes automatically from the saved email; otherwise a screen asks for the email |
 | Owner, 2026-12-02 | The sign-in button is disabled and shows visible progress while the backend works |
@@ -31,7 +31,7 @@
 
 | ID | Section | Proposal |
 |---|---|---|
-| P1 | §4.1, §4.2 | The names: mutation `signIn`, and code `ACCOUNT_REQUIRED` on the existing 403 |
+| P1 | §4 | The names: mutation `signIn`; code `ACCOUNT_REQUIRED` on the existing 403; code `SIGN_IN_FAILED` when saving fails |
 | P2 | §5.2 | A page reload is not a new sign-in |
 | P3 | §5.3 | The numbers: 3 retries after 1, 2 and 4 seconds; 10-second timeout |
 | P4 | §2, §6 | Layouts, wording and the route `/sign-in/email`; everyone lands on `/players`, as today |
@@ -72,7 +72,7 @@ Applied by hand (ADR-0011) as a new file, because 0018 has already run in develo
 ```sql
 -- 1. The connection's user_id becomes the Firebase uid (rows kept).
 ALTER TABLE platform_connection
-  ADD COLUMN firebase_user_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NULL AFTER user_id;
+  ADD COLUMN firebase_user_id VARCHAR(50) CHARACTER SET ascii COLLATE ascii_bin NULL AFTER user_id;
 UPDATE platform_connection c JOIN users u ON u.id = c.user_id SET c.firebase_user_id = u.firebase_uid;
 ALTER TABLE platform_connection
   DROP FOREIGN KEY fk_platform_connection_user,
@@ -88,14 +88,14 @@ ALTER TABLE users
   DROP INDEX uq_users_firebase_uid;
 ALTER TABLE users
   DROP COLUMN id,
-  CHANGE COLUMN firebase_uid user_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL FIRST,
+  CHANGE COLUMN firebase_uid user_id VARCHAR(50) CHARACTER SET ascii COLLATE ascii_bin NOT NULL FIRST,
   MODIFY COLUMN created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ADD PRIMARY KEY (user_id);
 
 -- 3. platform_connection -> user_platforms (ADR-0043).
 RENAME TABLE platform_connection TO user_platforms;
 ALTER TABLE user_platforms
-  CHANGE COLUMN firebase_user_id user_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL AFTER id,
+  CHANGE COLUMN firebase_user_id user_id VARCHAR(50) CHARACTER SET ascii COLLATE ascii_bin NOT NULL AFTER id,
   RENAME INDEX ix_platform_connection_platform_user TO ix_user_platforms_platform_user,
   ADD UNIQUE KEY uq_user_platforms_account (user_id, source_code, source_user_id),
   ADD CONSTRAINT fk_user_platforms_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE,
@@ -118,7 +118,7 @@ ALTER TABLE user_leagues
 -- 5. One row per sign-in (ADR-0041).
 CREATE TABLE user_logins (
   id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id      VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  user_id      VARCHAR(50) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   signed_in_at DATETIME NOT NULL,
   created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -130,6 +130,7 @@ CREATE TABLE user_logins (
 
 ### 3.2 Notes
 
+- Account IDs are `VARCHAR(50)` (owner, 2026-12-02). A longer ID is refused, never cut short.
 - `users` ends as `user_id` (primary key), `is_operator`, `created_at`, `updated_at`.
 - A user's leagues: `user_platforms` (by `user_id`) → `user_leagues` → `fantasy_league`.
 - `is_operator` stays because the GraphQL contract and ADR-0017 item 11 use it. No one has it, so `pipelineRuns` and `ingestLedger` are refused to everyone who signs in normally.
@@ -159,7 +160,7 @@ type Mutation {
 
 - The middleware verifies the token, sets the identity (uid and `auth_time`), then looks up the account.
 - A gate before execution refuses a request with no account unless its operation is a mutation whose **only** top-level field is `signIn`. The gate reads the parsed operation, not its name. This is default-deny: a new operation is refused unless it's `signIn`.
-- `context.user` stays required for every other resolver. Only `signIn` reads the identity.
+- Resolvers get the account through `viewer(ctx)`, which refuses when there is none. Only `signIn` reads the identity.
 - `me` is unchanged. Without an account it is refused, not null.
 
 ### 4.3 `signIn` service
@@ -172,7 +173,7 @@ One transaction:
 
 - `signed_in_at` is the token's `auth_time`, in seconds, stored as UTC. It is not the time of the call.
 - All values are bound parameters.
-- Logged: the operation name and outcome only, never the token or the uid.
+- Logged: the operation name and outcome only, never the token or the uid. A failure answers HTTP 500 with the code `SIGN_IN_FAILED`, and logs only the database error number.
 
 ### 4.4 Other backend changes
 
@@ -201,7 +202,7 @@ One transaction:
 - If the current Firebase sign-in is different, `signIn` is sent. If it's the same, nothing is sent. So a page reload isn't a new sign-in, and a sign-in that failed, came back from a redirect or was interrupted is sent at the next load.
 - If storage isn't available, it's sent on every load. The database ignores repeats.
 - On success the returned user fills the `me` cache, so there's no second request.
-- At a later load, the app opens as soon as `me` answers, and an unconfirmed login is sent in the background.
+- At a later load, the app opens as soon as `me` answers, and an unconfirmed login is sent in the background. If there is no account yet, "Signing in…" shows until that call ends.
 
 ### 5.3 Retries
 
@@ -318,10 +319,10 @@ Existing checks must also pass: backend lint, typecheck, test and audit; fronten
 
 ## 9. Build order
 
-Step-by-step, with files and tests: [implementation checklist](ff-accounts-and-sign-in-spec-implementation-checklist.md).
+Every step, with its code: [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md).
 
-1. **Backend:** B1 database and renames, then B2 the sign-in call.
-2. **Frontend:** F1 contract, F2 session, F3 screens. F3 can start at once on sample data.
+1. **Backend:** B1 database, B2 account ID and names, B3 token check and gate, B4 sign-in call, B5 tests.
+2. **Frontend:** F1 API layer, F2 helpers, F3 session, F4–F6 screens, F7 tests. The screens can start at once on sample data.
 3. **Verify:** real sign-in and A1–A14.
 
 The backend ships before the frontend (ADR-0016).

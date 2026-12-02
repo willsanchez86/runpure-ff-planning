@@ -52,7 +52,7 @@ Index of the project's architecture decisions. Each decided item is a full ADR i
 | [ADR-0039](decisions/ADR-0039-reach-the-backend-from-the-mcp-server-by-token-exchange-through-a-custom-grant.md) | Reach the backend from the MCP server by token exchange through a custom grant | Accepted (revised in place 2026-12-02: ADR-0037's application to MCP sessions deferred to E09 Phase 6) | 2026-12-01 |
 | [ADR-0040](decisions/ADR-0040-create-an-account-on-first-sign-in-open-to-anyone.md) | Create an account on first sign-in, open to anyone | Accepted | 2026-12-02 |
 | [ADR-0041](decisions/ADR-0041-record-every-sign-in-in-user-logins.md) | Record every sign-in in user_logins | Accepted | 2026-12-02 |
-| [ADR-0042](decisions/ADR-0042-use-the-firebase-uid-as-the-account-id.md) | Use the Firebase uid as the account ID | Accepted | 2026-12-02 |
+| [ADR-0042](decisions/ADR-0042-use-the-firebase-uid-as-the-account-id.md) | Use the Firebase uid as the account ID | Accepted (revised in place 2026-12-02: `VARCHAR(50)`) | 2026-12-02 |
 | [ADR-0043](decisions/ADR-0043-name-the-account-tables-users-user-logins-user-platforms-and-user-leagues.md) | Name the account tables users, user_logins, user_platforms and user_leagues | Accepted | 2026-12-02 |
 
 ## Open

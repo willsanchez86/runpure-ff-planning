@@ -134,7 +134,7 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 | Scoring | Calculated in the app from stored stats | ADR-0007 |
 | Frontend to API | The browser calls the API directly over public HTTPS; CORS limited to the frontend's origin | ADR-0014 |
 | Sign-in | Firebase Authentication; providers: Google + passwordless email link | ADR-0015, ADR-0021 |
-| Accounts | Created on first sign-in, open to anyone; the Firebase `uid` is the account ID; every sign-in is recorded | ADR-0040, ADR-0041, ADR-0042 |
+| Accounts | Created on first sign-in, open to anyone; the Firebase `uid` is the account ID (`VARCHAR(50)`); every sign-in is recorded | ADR-0040, ADR-0041, ADR-0042 |
 | Account table names | `users`, `user_logins`, `user_platforms`, `user_leagues` | ADR-0043 |
 | API style and contract | GraphQL (Yoga, Pothos, trusted documents); the GraphQL schema is the contract | ADR-0017, ADR-0016 |
 | Frontend styling | CSS Modules per component over the shared `design/tokens.css`; no styling framework | ADR-0018 |

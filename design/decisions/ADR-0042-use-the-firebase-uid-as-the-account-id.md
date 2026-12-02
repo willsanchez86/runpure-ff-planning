@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-02
+**Revised:** 2026-12-02, in place, at the owner's direction (not finalized): account IDs are `VARCHAR(50)`. Earlier version the same day: up to 128 characters.
 **Deciders:** William Sanchez
 
 ## Context
@@ -12,7 +13,7 @@
 
 **The Firebase uid is the one account ID. It is the primary key of `users`, named `user_id`, and every account-owned row stores it as `user_id`.**
 
-The numeric `users.id` and the separate `firebase_uid` column are removed. Foreign keys to `users` use the same column type.
+The numeric `users.id` and the separate `firebase_uid` column are removed. Account IDs are `VARCHAR(50)`; foreign keys to `users` use the same column type.
 
 ## Options Considered
 
@@ -21,7 +22,7 @@ The numeric `users.id` and the separate `firebase_uid` column are removed. Forei
 |---|---|
 | Identifiers per account | One: the same in Firebase, the token and MySQL |
 | Lookups | No translation from uid to a numeric ID |
-| Key size | Up to 128 ASCII characters instead of 4 bytes |
+| Key size | Up to 50 ASCII characters instead of 4 bytes |
 
 ### Option B — Keep the numeric ID
 Claude's first recommendation. Not chosen by the project owner.
@@ -30,7 +31,7 @@ Claude's first recommendation. Not chosen by the project owner.
 
 **Easier:** the uid in a verified token is the account ID. The E09 token subject matches it too.
 
-**Harder / to revisit:** longer keys in account-owned tables. If the app leaves Firebase, the next provider must keep these IDs, or every account-owned row is migrated.
+**Harder / to revisit:** longer keys in account-owned tables. An ID over 50 characters is refused. If the app leaves Firebase, the next provider must keep these IDs, or every account-owned row is migrated.
 
 ## Relationship to other decisions
 
