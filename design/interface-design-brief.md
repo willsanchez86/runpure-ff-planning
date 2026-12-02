@@ -116,7 +116,7 @@ The shell, the reusable table, and the visual language must carry (without being
 
 ## Constraints and resolved questions
 
-**Fixed constraints.** Built in Next.js (ADR-0002), calling one GraphQL API from the browser (ADR-0014, ADR-0017). Sign-in through Firebase Authentication (ADR-0015); no public sign-up yet. Data refreshes once a day; nothing in Phase 1 is live. One user at launch, but no single-user shortcuts (ADR-0001). See the [decision log](architecture-decisions.md).
+**Fixed constraints.** Built in Next.js (ADR-0002), calling one GraphQL API from the browser (ADR-0014, ADR-0017). Sign-in through Firebase Authentication (ADR-0015); anyone can sign up, and the first sign-in creates the account (ADR-0040). Data refreshes once a day; nothing in Phase 1 is live. One user at launch, but no single-user shortcuts (ADR-0001). See the [decision log](architecture-decisions.md).
 
 **Resolved design questions (owner, 2026-11):**
 

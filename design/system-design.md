@@ -1,6 +1,6 @@
 # System Design — Fantasy Workbench (Runpure FF)
 
-**Status:** Draft v2.13 · **Owner:** William Sanchez · **Date:** 2026-12-01
+**Status:** Draft v2.14 · **Owner:** William Sanchez · **Date:** 2026-12-02
 **Purpose:** how the system is put together: components, boundaries, data flow, and how the multi-user guardrail is met. Each choice is decided in an ADR (`design/decisions/`); this document puts them in one picture and cites them inline. It decides nothing itself.
 **Inputs:** PRDs (`prds/`), [`specs/ff-data-etl-storage-spec.md`](../specs/ff-data-etl-storage-spec.md), decision log [`design/architecture-decisions.md`](architecture-decisions.md). The change log is at the end (§12).
 
@@ -105,7 +105,7 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 
 | # | Requirement | Why it avoids rework | How it's met |
 |---|---|---|---|
-| 1 | **A `users` table, and every account-owned row carries a `user_id`**: platform connections, sign-ins, leagues followed, settings, change log, preferences. You are user 1 | Adding ownership to every table and query later is the most expensive retrofit there is | `users` table in MySQL keyed to the Firebase `uid` (ADR-0015, ADR-0005) |
+| 1 | **A `users` table, and every account-owned row carries a `user_id`**: platform connections, sign-ins, leagues followed, settings, change log, preferences. You are user 1 | Adding ownership to every table and query later is the most expensive retrofit there is | `users` table in MySQL; the Firebase `uid` is its primary key and every account-owned row's `user_id` (ADR-0015, ADR-0042, ADR-0005) |
 | 2 | **Real user accounts and login**, even with one account. No shared password or "access restricted to me" shortcut | Replacing an auth shortcut touches every endpoint | Firebase Authentication; every request carries an ID token (ADR-0015, ADR-0014) |
 | 3 | **Every API request is scoped to the signed-in user.** No endpoint returns data without checking ownership | Retrofitting authorization means auditing every query | Token middleware puts the user in the GraphQL context; authorization lives in the services (ADR-0015, ADR-0017) |
 | 4 | **Sign-ins stored per user, encrypted**, with the key outside the database | Per-user credentials are already the shape multi-user needs | Applies when platform connections are built (later phase). The Sleeper read path stores no credential (ADR-0034) |
@@ -116,7 +116,7 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 | 9 | **Shared data is computed once for everyone:** NFL data is league-agnostic; league scoring is cached per league | Cost grows with leagues, not with users × screens | nflverse tables are shared reference data (ETL spec §0.1); points are calculated in the app from stored stats (ADR-0007) |
 | 10 | **Schema changes only through migrations; contracts (schemas, API responses) are versioned** | Changes can roll out without breaking running instances or other users | Changed how it's met, not whether. Database: hand-applied statements kept in order in `sql/`, not a migration tool (ADR-0011). API: no version numbers; GraphQL schema evolution with `@deprecated` and a breaking-change check in CI (ADR-0016, ADR-0017) |
 
-**What can stay small at launch** (scale the deployment, not the design): one backend host and one instance; the jobs inside the backend process; no load balancer; small database size; manual user creation (no public sign-up). These are allowances the guardrail permits, not decisions; how accounts are created is listed under "Not decided" in §4.
+**What can stay small at launch** (scale the deployment, not the design): one backend host and one instance; the jobs inside the backend process; no load balancer; small database size; Firebase on its free Spark plan (owner, 2026-12-02). These are allowances the guardrail permits, not decisions. Accounts are created on first sign-in, open to anyone (ADR-0040).
 
 **Exceptions:** any decision that breaks a row above is recorded in an ADR with the rework it would cost and why it's still accepted (ADR-0001). None so far. ADR-0011 and ADR-0017 change *how* row 10 is met, not whether.
 
@@ -134,6 +134,8 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 | Scoring | Calculated in the app from stored stats | ADR-0007 |
 | Frontend to API | The browser calls the API directly over public HTTPS; CORS limited to the frontend's origin | ADR-0014 |
 | Sign-in | Firebase Authentication; providers: Google + passwordless email link | ADR-0015, ADR-0021 |
+| Accounts | Created on first sign-in, open to anyone; the Firebase `uid` is the account ID; every sign-in is recorded | ADR-0040, ADR-0041, ADR-0042 |
+| Account table names | `users`, `user_logins`, `user_platforms`, `user_leagues` | ADR-0043 |
 | API style and contract | GraphQL (Yoga, Pothos, trusted documents); the GraphQL schema is the contract | ADR-0017, ADR-0016 |
 | Frontend styling | CSS Modules per component over the shared `design/tokens.css`; no styling framework | ADR-0018 |
 | Frontend API client | Hand-written request layer (fetch, token, persisted hash); TanStack Query for caching; no GraphQL client library | ADR-0019 |
@@ -147,7 +149,7 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 | League ownership and unrostered players | Calculated in the frontend | ADR-0036 |
 | Inactivity sign-out | 30 minutes, sliding; documented, not built | ADR-0037 |
 
-**Not decided (tracked elsewhere):** how user accounts are created, what per-user data is stored beyond settings, and which user actions are recorded — deferred to the real-league-integration phase (decision log, open question 10, via ADR-0021); hosting provider for the backend, the frontend and MySQL (decision log, open item 4; under active evaluation — see §6); backup and recovery (ETL spec D16); monitoring and alerting (decision log, open item 7; its own PRD later); where projections come from is decided: our own model (the Projections & rankings PRD); its approach and error metric are open there, and the Overview's placeholder formula is used until it ships.
+**Not decided (tracked elsewhere):** what per-user data is stored beyond settings and platform connections, whether a change log is recorded, how long login rows are kept, and account deletion (decision log, open question 10); hosting provider for the backend, the frontend and MySQL (decision log, open item 4; under active evaluation — see §6); backup and recovery (ETL spec D16); monitoring and alerting (decision log, open item 7; its own PRD later); where projections come from is decided: our own model (the Projections & rankings PRD); its approach and error metric are open there, and the Overview's placeholder formula is used until it ships.
 
 ## 5. Data ownership and API design
 
@@ -157,13 +159,13 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 |---|---|---|
 | nflverse tables (players, games, weekly stats, rosters, injuries, snaps, depth charts, play-by-play, teams) | Pipeline | MySQL (ETL spec §7.2) |
 | Ingest ledger, run records | Pipeline | MySQL |
-| Users and account-owned rows | API | MySQL, keyed to the Firebase `uid` |
+| Users, sign-in records and account-owned rows | API | MySQL, keyed to the Firebase `uid` (ADR-0041, ADR-0042) |
 | Leagues, rosters, matchups, transactions, platform sign-ins (later phase) | Platform connections, in the backend | MySQL, by resource class (ADR-0031); sign-ins encrypted, key outside the database (guardrail row 4, §3) |
 | Live scores and lock status (later phase) | Platform connections' live tier — deferred (owner, 2026-12-01) | MySQL, disposable |
 | Weekly team snapshots and league-settings snapshots (later phase; the Overview's historical-snapshots term) | Platform connections, recorded for Lineup management and Trades; not part of the Sleeper slice (owner, 2026-12-01) | MySQL, append-only history with capture timestamps |
 
 **API** (ADR-0014 to ADR-0017):
-- One GraphQL endpoint over public HTTPS. CORS allows only the frontend's origin. Every request carries a Firebase ID token in the `Authorization` header, and a request without a valid token is rejected. Planned exception (E09, not yet built): calls from the MCP server carry a backend token obtained by token exchange instead, never the caller's own token (ADR-0039); the browser path is unchanged.
+- One GraphQL endpoint over public HTTPS. CORS allows only the frontend's origin. Every request carries a Firebase ID token in the `Authorization` header, and a request without a valid token is rejected. A valid token with no account is refused everything except the sign-in call (ADR-0040). Planned exception (E09, not yet built): calls from the MCP server carry a backend token obtained by token exchange instead, never the caller's own token (ADR-0039); the browser path is unchanged.
 - The schema is written code-first with Pothos, printed to `schema.graphql` and committed. The frontend generates its types with GraphQL Code Generator.
 - Only operations the web app registered at build time are accepted (persisted operations). Lists are paginated with caps, request bodies are capped, and requests are rate-limited.
 - Changes are additive. A field is marked `@deprecated` before it's removed, and CI fails on breaking schema changes.
@@ -209,7 +211,9 @@ Consolidated 2026-11-19, now that the hosting decision is active. What any hosti
 - Production settings: `NODE_ENV=production`; startup refuses a missing `FRONTEND_ORIGIN`; a `TRUST_PROXY` setting for the number of proxies in front of the API, without which every client shares one rate limit.
 - Response headers: HSTS, and `Cache-Control: no-store` on account data.
 - Database: connect to MySQL over TLS; give the app a user limited to its own schema (it still needs DDL there, because the pipeline creates and drops staging tables).
-- Sign-in: decide whether the token check uses `checkRevoked`, which costs a Firebase call per request, so a disabled account is refused before its token expires (up to an hour).
+- Abuse protection: Firebase App Check in front of the API, Firebase API key limits and billing alerts (ADR-0040).
+- Role-based permissions (owner, 2026-12-02): designed before deployment.
+- Sign-in (hardening phase, with a separate limit on sign-in calls; ADR-0040): decide whether the token check uses `checkRevoked`, which costs a Firebase call per request, so a disabled account is refused before its token expires (up to an hour).
 - More than one backend instance: keep rate-limit counts in a shared store; in memory, each instance counts separately.
 - Platform connections: the disconnect-and-delete choice is built and verified before deployment to live users (ADR-0034); Sleeper live synchronization stays disabled until permission is recorded (Platform connections PI-R16).
 - Dependency updates: Dependabot, which opens update pull requests on GitHub, or `npm outdated` and `npm audit` run by hand on a schedule.
@@ -254,13 +258,14 @@ The open register — distinct from §9's *accepted* trade-offs. Each item names
 
 - Second backend instance → the platform rate-limit budget moves to a shared store (ADR-0033, guardrail row 8).
 - After the first hosted deployment → persistent, queryable monitoring (owner-approved target, 2026-12-01): frontend load and navigation times, time until data is visible, GraphQL and MySQL performance, platform latency and volume, caching, freshness, synchronization history and trends. Until then, structured application logs only, with no metrics tables (decision log item 7).
-- More users → no redesign (§3): add backend instances, move jobs to a separate worker (ADR-0008's upgrade trigger), enlarge the database, open sign-up.
+- More users → no redesign (§3): add backend instances, move jobs to a separate worker (ADR-0008's upgrade trigger), enlarge the database. Sign-up is already open (ADR-0040).
 - Live board latency → server-sent-event subscriptions instead of polling (ADR-0017).
 - Outside API clients → add depth, alias and cost limits alongside trusted documents (ADR-0017).
 - Projections → the Projections & rankings model (its own phase, decided 2026-11-18); a separate modeling component if its compute outgrows the backend.
 
 ## 12. Change log
 
+- **v2.14 (2026-12-02):** the owner's account decisions (ADR-0040 to ADR-0043): guardrail row 1, small-at-launch note, decisions table, not-decided list, data ownership, API access rule and pre-deployment list.
 - **v2.13 (2026-12-01):** ADR-0039: the planned E09 MCP server reaches the backend with exchanged tokens; the browser's Firebase ID-token path is unchanged (API section).
 - **v2.12 (2026-12-01):** ADR-0031 revised in place: explicit field mapping with no JSON or key-value storage; every scoring key and lineup position kept as rows, uninterpretable scoring keys flagged (league storage row).
 - **v2.11 (2026-12-01):** ADR-0038: ADR-0028's load rules apply to the nflverse pipeline; platform cache tables remove obsolete rows after a fully validated response (decisions table, league storage row).

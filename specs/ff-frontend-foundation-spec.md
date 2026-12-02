@@ -121,7 +121,7 @@ No `innerHTML` rendering, no manual focus/caret preservation (React reconciliati
 | State | Trigger | Provided by |
 |---|---|---|
 | Signed out | No Firebase user | Auth guard → `/sign-in` (§5) |
-| No account | Firebase user, but `me` is null | Shell-level message screen (§5) |
+| No account | Firebase user, but registration failed (API answers 403 `ACCOUNT_REQUIRED`) | Message screen with Try again (§5; [accounts spec](ff-accounts-and-sign-in-spec.md) §6.4) |
 | Loading | First load; scoring/range change awaiting data | Skeleton components (shell exports; screens use) |
 | No matches | Filters exclude every row | Screen-level (sibling specs) with shared empty-state component |
 | Little/no data | Rookie, injured, off-season | "Gaps, not zeros" formatting helpers (§11) |
@@ -182,9 +182,9 @@ Composability rule: `features/*` may import from `components/`, `lib/` and `styl
 
 ## 5. Sign-in and auth states
 
-- **Google sign-in + passwordless email link** (F4 as revised by ADR-0021): Google via `signInWithPopup`, falling back to redirect where popups are blocked; the email-link flow arrives with the auth milestone. The sign-in screen keeps the prototype's layout minus the password form and Apple button, with the invite-only note.
+- **Google sign-in + passwordless email link** (F4 as revised by ADR-0021): Google via `signInWithPopup`, falling back to redirect where popups are blocked; the email-link flow arrives with the auth milestone. The sign-in screen keeps the prototype's layout minus the password form and Apple button. The invite-only note is removed (owner, 2026-12-02, ADR-0040). Details: [accounts and sign-in spec](ff-accounts-and-sign-in-spec.md) (Proposed).
 - **Auth context** wraps the app: current Firebase user, a cached `getIdToken()` for the data layer, sign-out. The account menu in the top bar shows name/email and Sign out, as in the prototype.
-- **Guards:** no Firebase user → `/sign-in`. Signed in but `me` returns null (no app account row — accounts are created manually, system design §4) → the "account isn't set up" screen: plain message, sign-out, **no data fetched**.
+- **Guards:** no Firebase user → `/sign-in`. Signing in creates the account (ADR-0040). If that failed and there is no account row, the API answers 403 and the "account isn't set up" screen shows: plain message, try again, sign-out, **no data fetched**.
 - Every GraphQL request carries `Authorization: Bearer <ID token>`; a 401/invalid-token response signs the user out locally and returns to `/sign-in`.
 - The operator-only fields (`pipelineRuns`, `ingestLedger`) get **no UI in Phase 1**; operators use GraphQL directly.
 - **Inactivity sign-out (owner, 2026-12-01, [ADR-0037](../design/decisions/ADR-0037-sign-users-out-after-30-minutes-of-inactivity.md); documented now, not built):** after 30 minutes without user interaction the user is signed out and must sign in again. The timer slides: interaction resets it; automated requests and background token refreshes don't. Enforced through Firebase with a backend check as well; on timeout the frontend calls `queryClient.clear()` as on sign-out. Signing in again triggers normal data retrieval. Mechanism designed when the work is scheduled.
@@ -213,7 +213,7 @@ Caching, request deduplication, retries and garbage collection belong to **TanSt
 - One `QueryClient` at the app root. Query keys = operation name + variables (mirroring what a hand-rolled cache would key on).
 - `staleTime: Infinity` and `refetchOnWindowFocus: false` — data changes once a day at 06:00 Eastern, so background revalidation is noise. Staleness is reported from the contract's `dataFreshness` field (§7) — the shell's last-updated note and the >24 h stale banner — never guessed from cache age.
 - `useGql(document, variables)` is a thin wrapper over `useQuery` exposing `{ data, loading, error, retry }`, so screens depend on our hook, not the library — the library stays swappable.
-- **Sign-out calls `queryClient.clear()`**: a second account in the same browser must never see the first account's data (ADR-0001).
+- **Sign-out, and any change of signed-in user, calls `queryClient.clear()`**: a second account in the same browser must never see the first account's data (ADR-0001).
 - Later phases change configuration, not architecture: league data and live polling are `staleTime`/`refetchInterval` settings on their own queries. *Updated 2026-12-01 (owner, [ADR-0032](../design/decisions/ADR-0032-refresh-league-data-on-request-with-a-blocking-refresh-and-per-resource-freshness-limits.md)):* league queries refetch on sign-in or re-authentication, browser refresh, page navigation, league selection, window focus (`refetchOnWindowFocus: true` on league queries only) and an explicit refresh; no `refetchInterval`. Freshness limits are enforced by the backend, which reports freshness on every league object ([Platform connections spec](ff-platform-integration-spec.md)). The earlier 15-minute league target is replaced for the Sleeper slice.
 
 ### 6.4 Sample source (F2, P6)
