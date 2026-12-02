@@ -115,7 +115,7 @@ No `innerHTML` rendering, no manual focus/caret preservation (React reconciliati
 | `/players` | Player list (+ card, compare, columns overlays) | `?team=XXX` applies the team filter (the NFL screen links here) |
 | `/nfl` | Scores and schedule | |
 | `/sign-in` | Sign-in | Renders signed out |
-| `/sign-in/email` | Finish an email link | Renders signed out. Proposed ([accounts spec](ff-accounts-and-sign-in-spec.md) §6.3) |
+| `/sign-in/email` | Finish an email link | Renders signed out ([accounts spec](ff-accounts-and-sign-in-spec.md) §6.3) |
 
 **Screen states.** Every data screen implements the brief's seven states; the foundation provides the shared pieces:
 
@@ -183,7 +183,7 @@ Composability rule: `features/*` may import from `components/`, `lib/` and `styl
 
 ## 5. Sign-in and auth states
 
-- **Google sign-in + passwordless email link** (F4 as revised by ADR-0021): Google via `signInWithPopup`, falling back to redirect where popups are blocked; the email-link flow arrives with the auth milestone. The sign-in screen keeps the prototype's layout minus the password form and Apple button. The invite-only note is removed (owner, 2026-12-02, ADR-0040). Details: [accounts and sign-in spec](ff-accounts-and-sign-in-spec.md) (Proposed).
+- **Google sign-in + passwordless email link** (F4 as revised by ADR-0021): Google via `signInWithPopup`, falling back to redirect where popups are blocked; the email-link flow arrives with the auth milestone. The sign-in screen keeps the prototype's layout minus the password form and Apple button. The invite-only note is removed (owner, 2026-12-02, ADR-0040). Details: [accounts and sign-in spec](ff-accounts-and-sign-in-spec.md).
 - **Auth context** wraps the app: current Firebase user, a cached `getIdToken()` for the data layer, sign-out. The account menu in the top bar shows name/email and Sign out, as in the prototype.
 - **Guards:** no Firebase user → `/sign-in`. Signing in creates the account (ADR-0040). If that failed and there is no account row, the API answers 403 and the "account isn't set up" screen shows: plain message, try again, sign-out, **no data fetched**.
 - Every GraphQL request carries `Authorization: Bearer <ID token>`; a 401/invalid-token response signs the user out locally and returns to `/sign-in`.

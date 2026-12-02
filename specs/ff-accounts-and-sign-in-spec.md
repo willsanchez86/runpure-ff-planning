@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-02 · **Version:** v0.4 · **Status:** Proposed. Written by Claude for owner review; no code is written from it until the owner approves it. The decisions in §0.1 are the owner's; everything in §0.2 is proposed.
+**Date:** 2026-12-02 · **Version:** v1.0 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Not built yet. The code repos build from it once it is on `main`.
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -27,9 +27,9 @@
 | Owner, 2026-12-02 | The sign-in button is disabled and shows visible progress while the backend works |
 | Owner, 2026-12-02 | Role-based permissions deferred until before deployment; `is_operator` is not used by this work, so the column stays, always `false` (§3.2) |
 
-### 0.2 Proposed (Claude), awaiting owner review
+### 0.2 Details approved with this spec (owner, 2026-12-02)
 
-| ID | Section | Proposal |
+| ID | Section | Detail |
 |---|---|---|
 | P1 | §4 | The names: mutation `signIn`; code `ACCOUNT_REQUIRED` on the existing 403; code `SIGN_IN_FAILED` when saving fails |
 | P2 | §5.2 | A page reload is not a new sign-in |

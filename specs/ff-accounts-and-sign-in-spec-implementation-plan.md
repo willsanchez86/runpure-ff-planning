@@ -1,6 +1,6 @@
 # Accounts and Sign-in — Implementation Plan
 
-**Date:** 2026-12-02 · **Status:** Proposed, with [the spec](ff-accounts-and-sign-in-spec.md) it builds. Nothing is built in the code repos yet.
+**Date:** 2026-12-02 · **Status:** Approved (owner, 2026-12-02), with [the spec](ff-accounts-and-sign-in-spec.md) it builds. Nothing is built in the code repos yet.
 **Branch:** `auth` in each repo · **Acceptance:** A1–A14, spec §8.
 
 **This code has been run.** On 2026-12-02 it was built in throwaway copies of backend `7522d79` and frontend `6cd2e23`, outside the repos.
