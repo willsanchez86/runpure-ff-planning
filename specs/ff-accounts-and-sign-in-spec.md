@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-02 · **Version:** v1.0 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Not built yet. The code repos build from it once it is on `main`.
+**Date:** 2026-12-02 · **Version:** v1.1 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`), not merged; real sign-in not verified (§8).
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -36,6 +36,18 @@
 | P3 | §5.3 | The numbers: 3 retries after 1, 2 and 4 seconds; 10-second timeout |
 | P4 | §2, §6 | Layouts, wording and the route `/sign-in/email`; everyone lands on `/players`, as today |
 | P5 | §4.4 | The local sign-in bypass uses the ID `local-dev`, records nothing and still can't connect a platform |
+
+### 0.3 Gaps left unfixed (owner, 2026-12-02)
+
+The built code is the approved plan's code. The owner chose to fix none of these.
+
+| Section | What the code does |
+|---|---|
+| §2, §6.4 | If the server never answers, the page stays blank. Reloading offline with an expired sign-in can do the same |
+| §4.2 | A server setup problem is answered 401, so the person is signed out |
+| §4.3 | If the account lookup fails, the log can include the uid |
+| §6.5 | Keyboard focus and progress messages are missing on some screens |
+| §6.1 | A failed Google redirect shows no message |
 
 ## 1. Scope
 

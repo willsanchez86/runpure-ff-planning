@@ -3,6 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-12-02
 **Revised:** 2026-12-02, in place, at the owner's direction (not finalized): account IDs are `VARCHAR(50)`. Earlier version the same day: up to 128 characters.
+**Implementation started:** 2026-12-02
 **Deciders:** William Sanchez
 
 ## Context
