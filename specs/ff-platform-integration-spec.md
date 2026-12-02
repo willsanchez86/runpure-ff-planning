@@ -2,7 +2,7 @@
 
 **How the backend connects a Runpure account to Sleeper, imports and refreshes the account's current-season leagues, and serves them through GraphQL. Includes the separate F04 headshot work item.**
 
-**Date:** 2026-12-01 · **Version:** v1.5 · **Status:** Approved (owner, 2026-12-01). The owner approved v1.4 for implementation, including the physical schema (§2), the GraphQL contract (§6), the field mapping ([Appendix A](ff-platform-integration-spec-sleeper-field-mapping.md)) and the frontend scoring interpretation under ADR-0007 (§8). v1.5 records the owner's implementation directives of the same day and the one schema addition the owner chose for them (`fantasy_team.lists_supplied`, §12.7). §0.1 lists owner decisions.
+**Date:** 2026-12-01 · **Version:** v1.6 · **Status:** Approved (owner, 2026-12-01). v1.6 adds the owner's decisions on the independent review: connection limits (§5.6) and `isViewerTeam` for active connections only (§6.5), with the review's findings and their remediation in §12.8. The owner approved v1.4 for implementation, including the physical schema (§2), the GraphQL contract (§6), the field mapping ([Appendix A](ff-platform-integration-spec-sleeper-field-mapping.md)) and the frontend scoring interpretation under ADR-0007 (§8). v1.5 records the owner's implementation directives of the same day and the one schema addition the owner chose for them (`fantasy_team.lists_supplied`, §12.7). §0.1 lists owner decisions.
 **Implements:** [`prds/infra-platform-connections.md`](../prds/infra-platform-connections.md) (Sleeper slice: PI-06, PI-R01–PI-R16, PI-T01–PI-T11); tracker E04 / F08 / M02, tasks 2.1.04, 2.1.05, 2.1.08, 2.1.09, 2.1.10, 2.1.14.
 **Builds on:** [`specs/ff-data-etl-storage-spec.md`](ff-data-etl-storage-spec.md) (the `player`, `team`, `source` and `player_source` tables); [`specs/ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) (data layer, refresh triggers).
 **Evidence:** [`research/sleeper-api-docs-and-terms-verification-2026-12-01.md`](../research/sleeper-api-docs-and-terms-verification-2026-12-01.md), [`research/platform-apis-sleeper-yahoo-espn-research-2026-11-18.md`](../research/platform-apis-sleeper-yahoo-espn-research-2026-11-18.md) §1; database principles R1–R50 from the [schema principles review](../design/reviews/2026-11-24-schema-principles-review.md) §1.
@@ -261,7 +261,8 @@ Blocking, in order: NFL state → discovery for the current season → for each 
 - re-read **every** week from the league's first week up to the current week, **finalized or not**, for matchups (team points, lineups, per-player points);
 - re-read every week's transactions;
 - upsert, so an unchanged week writes nothing and a correction updates only the changed rows (`updated_at` shows when) and is logged as `platform.correction` with league, week and counts;
-- set `is_final` for weeks before the current `leg` (or all weeks once the league is `complete`);
+- set `is_final` for weeks before the current `leg` (or all weeks once the league is `complete`); `is_final` never goes back from 1 to 0, so a week once final is never pruned, even if the platform's current week moves backwards;
+- count a week as synchronized only when both reads succeed; a failed or refused read counts as failed in `job_run`;
 - never remove a final week's rows or any transaction: a row missing from a later read is kept and logged as `platform.anomaly` (ADR-0038).
 
 Bounded cost: about 2 × 18 requests per league a day, once a day, inside the 600-a-minute limit. No additional polling. Skipped entirely while `SLEEPER_LIVE_ENABLED=false` (logged).
@@ -269,8 +270,11 @@ Bounded cost: about 2 × 18 requests per league a day, once a day, inside the 60
 ### 5.6 Connections, discovery, membership and retention (ADR-0034)
 
 - **Connect** `connectSleeper(username)`: validate `^[A-Za-z0-9_]{1,32}$` (trimmed); read `/user/{username}`; upsert `platform_user`; upsert the connection (`active`, `generation + 1`, `connected_at`); run §5.4.
+- **Connection limits** (owner, 2026-12-01), enforced server-side before any outbound platform call:
+  - At most **5 active Sleeper connections per account**. Inactive connections don't count: they make no platform calls, and they can't be deleted in this slice. A reconnect that would make a sixth active connection is refused too. The count is checked before the platform call, then again inside the activation transaction under a lock on the account's `users` row, so concurrent requests (from any process) can't exceed it. Refusal: `CONNECTION_LIMIT`.
+  - At most **one `connectSleeper` attempt per account every 60 seconds**. Every attempt counts, including one that fails (bad input, unknown user, platform error). The attempt is claimed synchronously before any `await`, so two concurrent requests in the process can't both pass. Refusal: `CONNECT_COOLDOWN` with `extensions.retryAt`. The cooldown is held in process memory, like the platform rate budget (ADR-0033). One backend process runs today (ADR-0008); a deployment with several processes would need the cooldown moved to shared storage.
 - **Discovery reconciliation** (per connection, per season, one transaction, only from a fully validated response): upsert `fantasy_league` and `platform_user_league` rows (clearing `left_at` for a league seen again); set `left_at` on that user's links to leagues **of the same season** that the response no longer lists. Other seasons' links are untouched.
-- **Access levels** (`access.service`): `ACTIVE` = the viewer has an active connection whose user–league link has no `left_at`; `RETAINED` = the viewer has any connection with any link to the league (inactive connection, or `left_at` set); `NONE` otherwise. `RETAINED` reads stored data marked `NOT_CURRENT` and never triggers a platform call. Only `ACTIVE` viewers' requests, and the daily job, refresh a league.
+- **Access levels** (`access.service`): `ACTIVE` = the viewer has an active connection whose user–league link has no `left_at`; `RETAINED` = the viewer has any connection with any link to the league (inactive connection, or `left_at` set); `NONE` otherwise. `RETAINED` reads stored data marked `NOT_CURRENT` and never triggers a platform call, including the NFL state read for the current week (a stored copy is used). A viewer with no active connection also triggers none. After a failed NFL state read, no new read is tried for 5 minutes. Only `ACTIVE` viewers' requests, and the daily job, refresh a league.
 - **Disconnect** `disconnectPlatform(id)`: one transaction: `inactive`, `disconnected_at`, `generation + 1`. Nothing is deleted.
 - **Generation guard:** every connection-state write is `… WHERE id = ? AND generation = ?`, so an in-flight import that started under an earlier generation can't reactivate the connection or record success on it. Shared league rows may still be written by that in-flight call; they are correct data, and other accounts may rely on them.
 - **Reconnect** `reconnectPlatform(id)`: re-reads `/user/{source_user_id}` (stable ID), sets `active`, `generation + 1`, clears `disconnected_at`, runs §5.4. Within 60 s of the last attempt it returns the current state without calls.
@@ -469,12 +473,12 @@ v1.3 removed `extraSettingsJson`: no unmodeled settings are stored (Appendix A).
 - `fantasyLeague(id)` and every mutation resolve access first (`NONE` → `null` / `NOT_FOUND`, the same answer as a missing ID, so IDs can't be probed). `fantasyLeagues` lists only leagues reached through the viewer's own connections.
 - Nested resolvers receive the parent `FantasyLeague` object, which carries the viewer's resolved access. Nested fields never accept a league ID from arguments. DataLoaders are created per request in the GraphQL context (ADR-0017), so cached loads never cross requests or accounts.
 - Connection mutations match `WHERE id = ? AND user_id = ?`.
-- `isViewerTeam` compares the team's owner and co-owners with the viewer's connected `source_user_id`s.
+- `isViewerTeam` compares the team's owner and co-owners with the `source_user_id`s of the viewer's **active** connections only (owner, 2026-12-01); a disconnected account doesn't count.
 - Linking a Sleeper username proves nothing about who owns that Sleeper account (approved design: public data, PI-R02). Another account linking the same username sees the same public leagues, stored once.
 
 ### 6.6 Errors
 
-Mutation failures are `GraphQLError`s with `extensions.code`: `BAD_INPUT`, `NOT_FOUND`, `ACCOUNT_REQUIRED`, `PLATFORM_ERROR` (with `extensions.platformCode`). These are the backend's first extension codes; existing queries are unchanged. Read-side failures are values (`ResourceFreshness`), never errors. No secrets exist on this path. Trusted documents: the slice ships its operations as operator-style documents in `persisted/operator/` for local verification; the frontend registers its own when screens are built. The changes are additive, so existing clients are unaffected.
+Mutation failures are `GraphQLError`s with `extensions.code`: `BAD_INPUT`, `NOT_FOUND`, `ACCOUNT_REQUIRED`, `PLATFORM_ERROR` (with `extensions.platformCode`), `CONNECTION_LIMIT`, `CONNECT_COOLDOWN` (with `extensions.retryAt`, ISO-8601) (§5.6). These are the backend's first extension codes; existing queries are unchanged. Read-side failures are values (`ResourceFreshness`), never errors. No secrets exist on this path. Trusted documents: the slice ships its operations as operator-style documents in `persisted/operator/` for local verification; the frontend registers its own when screens are built. The changes are additive, so existing clients are unaffected.
 
 ## 7. Structured logging
 
@@ -639,3 +643,32 @@ Concerns, not defects: Appendix A's evidence for undocumented keys is a 2023 com
 | **Unverified field meanings tracked for live verification** | Appendix A §A13 register; checked first at live verification (task 10, PI-T11) |
 
 Interpretation, stated for the owner: "absent" means the key is missing from the response. A `null` that Appendix A already defines as "none" (`reserve`, `taxi`, `co_owners`) is a supplied empty list, as approved. Absent league `settings` keys keep Appendix A rule 5 (stored as `NULL`): they are values of the league row, not cached records.
+
+### 12.8 Independent review, 2026-12-01 (task 10), and the owner's decisions on it
+
+Two reviewers, independent of the implementation, read the code against this spec: one for data integrity and spec conformance, one for security and the GraphQL contract. Each finding was checked against the code before it was accepted. Every finding below is fixed in backend `9be5445` and verified on MySQL 8.4 (`runpure_test`, `sql/0001`–`0018`): **155 tests pass**, with lint and type-check clean and the printed schema unchanged.
+
+**Owner decisions (2026-12-01):** connection limits of 5 active connections and one connect attempt per minute, enforced before any outbound call, safe under concurrent requests, failed attempts included (§5.6); `isViewerTeam` counts active connections only (§6.5).
+
+| # | Finding (severity) | Remediation | Verified by |
+|---|---|---|---|
+| R1 | Absent or `null` matchup `starters` / `players` became empty lists and deleted the week's stored slots (important) | Treated as not supplied: that group is neither written nor pruned (Appendix A §A9) | Unit: validator and normalizer tests; DB: "absent matchup lists keep the stored lineup" |
+| R2 | A placeholder member overwrote a known user's display name with `NULL` (important) | The placeholder insert never updates an existing `platform_user` | DB: "a placeholder member never blanks a known user's display name" |
+| R3 | The daily job reported `ok` when every read failed (important) | `ensureFresh` returns its outcome; a week counts only when both reads succeed | DB: "the daily job counts failed weeks" |
+| R4 | `is_final` could go back to 0, after which a final week's rows could be pruned (important) | `is_final = GREATEST(stored, new)` | DB: "a final week stays final when the current week goes backwards" |
+| R5 | Transactions and rosters writes took locks in opposite orders (deadlock risk) (minor) | A transactions write locks the rosters sync row first | Covered by the full DB suite; no deadlock observed |
+| R6 | `leg: null` and `roster_ids: null` accepted; out-of-range times reached the database (minor) | Both required (Appendix A §A10); times bounded to 2100; change detection by transaction ID | Unit: validator tests; DB: "invalidation … an unchanged re-read does not" |
+| R7 | Deleting a populated league fails (1451): team-referencing children and member references are `RESTRICT` (minor; spec-level) | **Not changed.** Nothing in this slice deletes a league. Confirmed on MySQL. To decide with the disconnect-and-delete gate: cascade those foreign keys, or delete in dependency order | Ad-hoc SQL on `runpure_test` (rolled back) |
+| R8 | Weak tests: concurrent import asserted only one league row (minor) | Asserts both connects succeed and both links exist; added tests for invalidation, placeholders, the daily job, absent matchup lists and `is_final` | DB tests above |
+| S1 | `connectSleeper` had no limit or cooldown, so one account could drain the shared rate budget (important) | Owner-approved limits (§5.6) | DB: four connect-limit tests (cooldown including a failed attempt, no call while refused, concurrent attempts, sixth connection refused, re-check under the account lock) |
+| S2 | `fantasyLeagues(season)` for another season called discovery and overwrote the current season's state (important) | Another season is read from storage only; `complete` is false for it | DB: "another season is read from storage" |
+| S3 | RETAINED viewers and accounts without connections triggered NFL state reads; no backoff after a failure (important) | Stored state only for them; 5-minute backoff; current week resolved once per request | DB: "RETAINED access makes no platform call at all" |
+| S4 | A failed attempt inside the limit reported `FRESH` (minor) | `STALE` with the error (§6.2) | Unit: access service test |
+| S5 | A forced refresh of every resource read `/rosters` twice (minor) | Standings dropped when rosters is in the same request (§5.1) | DB: "reads /rosters once" |
+| S6 | Bodies of non-200 responses were never released (minor) | Released before the status is handled | Unit: client test; real-HTTP test of the body cap and redirect refusal |
+| S7 | Two in-memory maps grew without limit (minor) | Unmapped-field keys cleared daily; player labels capped at 5,000 | Code review |
+| S8 | Missing negative tests (important) | Malformed and probing IDs, out-of-range week and season, unsafe usernames, another account's reconnect and lists, missing ID answered the same as another account's | DB: "negative GraphQL cases" |
+
+Two of these were found by the database tests before the review, not by it: GraphQL freshness used the wall clock (fixed in `09559e9`), and test files interfered when run in parallel.
+
+**Still open:** R7 (decide with the delete gate); `npm audit` reports 2 critical and 6 moderate advisories in transitive dependencies, already on `main` and not part of this work; live verification blocked (D-018); migration 0018 not applied to the dev database.

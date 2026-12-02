@@ -217,8 +217,8 @@ Player IDs in all lists follow the ID rule, except team-defense codes (for examp
 | `matchup_id` | D | Teams with the same value play each other | → `fantasy_matchup_team.matchup_id` | Integer 1–65,535 or `null` (no opponent that week) |
 | `points` | D | Team points under league settings | → `source_points` | Finite number, absolute value < 10,000, ≤ 2 decimals → `DECIMAL(6,2)`; `null` → `NULL`, never 0 |
 | `custom_points` | D | Commissioner's manual override | → `source_custom_points` | As `points` |
-| `starters` | D | Lineup in slot order | → `fantasy_matchup_slot` rows, group `starter` | As rosters; `"0"` → empty slot |
-| `players` | D | Every player on the team that week | → bench rows: `players` minus starters | As rosters |
+| `starters` | D | Lineup in slot order | → `fantasy_matchup_slot` rows, group `starter` | Array of IDs; `"0"` → empty slot. Absent or `null`: not supplied; stored starter slots stay (spec §2.3; review R1) |
+| `players` | D | Every player on the team that week | → bench rows: `players` minus starters | Array of IDs. Absent or `null`, or `starters` not supplied: the bench isn't derived and stored bench slots stay |
 | `starters_points` | C | Points per starter, aligned with `starters` | → starter rows' `source_points` | Array of finite numbers, same length as `starters`; `null` element → `NULL`. Absent: not supplied; a stored value is kept, never overwritten with `NULL` (spec §2.3); a new row gets `NULL`. Records the `player_scores` capability observation |
 | `players_points` | C | Points per player, keyed by player ID | → bench rows' `source_points` (and starters' when `starters_points` is absent) | Object of ID → finite number. Absent: as `starters_points` |
 
