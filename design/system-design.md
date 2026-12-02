@@ -1,6 +1,6 @@
 # System Design — Fantasy Workbench (Runpure FF)
 
-**Status:** Draft v2.9 · **Owner:** William Sanchez · **Date:** 2026-11-27
+**Status:** Draft v2.12 · **Owner:** William Sanchez · **Date:** 2026-12-01
 **Purpose:** how the system is put together: components, boundaries, data flow, and how the multi-user guardrail is met. Each choice is decided in an ADR (`design/decisions/`); this document puts them in one picture and cites them inline. It decides nothing itself.
 **Inputs:** PRDs (`prds/`), [`specs/ff-data-etl-storage-spec.md`](../specs/ff-data-etl-storage-spec.md), decision log [`design/architecture-decisions.md`](architecture-decisions.md). The change log is at the end (§12).
 
@@ -27,6 +27,7 @@ Fantasy Workbench is a personal web app for managing fantasy-football leagues on
 flowchart LR
   nfl["<b>nflverse</b><br/>public release files"]
   fb["<b>Firebase Authentication</b>"]
+  slp["<b>Sleeper public API</b><br/>(designed; live use waits for permission)"]
   web["<b>Next.js frontend</b><br/>(browser)"]
   subgraph be["Express backend — one always-on Node process"]
     direction TB
@@ -43,10 +44,11 @@ flowchart LR
   sched --> pipe
   nfl -->|"HTTPS GET, CSV"| pipe
   pipe --> db
+  gql -->|"HTTPS GET, JSON<br/>on request; daily history job"| slp
 
   classDef ext fill:#F1EFE8,stroke:#5F5E5A,color:#444441
   classDef host fill:#EEEDFE,stroke:#534AB7,color:#3C3489
-  class nfl,fb,web,db ext
+  class nfl,fb,web,db,slp ext
   class gql,sched,pipe host
   style be fill:#F7F6FE,stroke:#534AB7,color:#3C3489
 ```
@@ -63,6 +65,7 @@ Purple: the backend process · Gray: outside services, the database, the browser
 | GraphQL endpoint | GraphQL Yoga mounted on Express; schema written code-first with Pothos; only the web app's registered queries are accepted; per-request DataLoaders batch lookups | ADR-0017, ADR-0016 |
 | Pipeline | Streams nflverse CSV files, maps columns by hand, loads staging tables and swaps each piece in one transaction | ADR-0006, ADR-0009, ADR-0012; ETL spec |
 | MySQL | The only store: app tables, the ingest ledger, run records, users and account-owned rows. No raw files are kept | ADR-0005, ADR-0010, ADR-0011 |
+| Platform connections (Sleeper slice designed, not built) | Reads the user's Sleeper leagues through the documented public API when the app asks and the stored copy is past its freshness limit; a daily job synchronizes history; one per-platform rate limiter | ADR-0031 to ADR-0036; [Platform connections spec](../specs/ff-platform-integration-spec.md) |
 
 **The boundary rule:** the pipeline handles league-agnostic data that needs no sign-in to any account (nflverse now; the snapshot archiver later). Everything tied to a user's accounts and leagues belongs to platform connections, also inside the backend (ETL spec D15).
 
@@ -86,7 +89,7 @@ Purple: the backend process · Gray: outside services, the database, the browser
 |---|---|---|
 | Users | 1 at launch; many without rework (§3) | PRDs; ADR-0001 |
 | Player list and stats freshness | ≤ 24 h; one pipeline run a day at 06:00 Eastern | Player explorer PRD; ETL spec D7 |
-| League data freshness (later phase) | ≤ 15 min outside games, ≤ 60 s during games | Platform connections PRD |
+| League data freshness (later phase) | Per-resource limits checked on request: rosters and scores 5 min, standings and recent transactions 15 min, leagues, membership and settings 30 min, NFL state and completed results 24 h (owner, 2026-12-01). Replaces the original ≤ 15 min outside games for the Sleeper slice; ≤ 60 s during games is deferred with the live tier | Platform connections PRD; ADR-0032 |
 | Changes on platforms (later phase) | Confirmed, then verified by re-reading the platform | Platform connections PRD |
 | Sign-ins to platforms (later phase) | Encrypted at rest, never in the browser or in logs | Platform connections PRD |
 | Rebuild | Every pipeline table can be rebuilt by downloading again (backfill) | ADR-0005, ADR-0006 |
@@ -105,11 +108,11 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 | 1 | **A `users` table, and every account-owned row carries a `user_id`**: platform connections, sign-ins, leagues followed, settings, change log, preferences. You are user 1 | Adding ownership to every table and query later is the most expensive retrofit there is | `users` table in MySQL keyed to the Firebase `uid` (ADR-0015, ADR-0005) |
 | 2 | **Real user accounts and login**, even with one account. No shared password or "access restricted to me" shortcut | Replacing an auth shortcut touches every endpoint | Firebase Authentication; every request carries an ID token (ADR-0015, ADR-0014) |
 | 3 | **Every API request is scoped to the signed-in user.** No endpoint returns data without checking ownership | Retrofitting authorization means auditing every query | Token middleware puts the user in the GraphQL context; authorization lives in the services (ADR-0015, ADR-0017) |
-| 4 | **Sign-ins stored per user, encrypted**, with the key outside the database | Per-user credentials are already the shape multi-user needs | Applies when platform connections are built (later phase) |
-| 5 | **Stateless app server:** sessions, caches that matter and job state live in the database, never in process memory or on local disk | Lets a second instance run behind a load balancer with no code change | MySQL only, no bucket (ADR-0005). Job state in `ingest_ledger` and `job_run` (ADR-0006) |
+| 4 | **Sign-ins stored per user, encrypted**, with the key outside the database | Per-user credentials are already the shape multi-user needs | Applies when platform connections are built (later phase). The Sleeper read path stores no credential (ADR-0034) |
+| 5 | **Stateless app server:** sessions, caches that matter and job state live in the database, never in process memory or on local disk | Lets a second instance run behind a load balancer with no code change | MySQL only, no bucket (ADR-0005). Job state in `ingest_ledger` and `job_run` (ADR-0006). League caches, freshness times, invalidation markers and refresh cooldowns are in MySQL; the in-process request-coalescing registry and platform rate limiter hold nothing that matters (ADR-0033) |
 | 6 | **Background work (league sync, live poller) runs as jobs separate from the web request path**, keyed by league rather than by user, so a league shared by two users is polled once | The worker can move to its own process or machine without a rewrite | Each job has its own entry point that the scheduler only calls, so jobs can move to a worker (ADR-0008) |
 | 7 | **The serving database must handle concurrent writes from more than one process and machine** | Required by rows 5 and 6 once there is more than one instance | MySQL (ADR-0005) |
-| 8 | **Platform calls go through one rate-limit budget per platform**, not per request or per user | Prevents more users from turning into blocked accounts | Applies when platform connections are built (later phase) |
+| 8 | **Platform calls go through one rate-limit budget per platform**, not per request or per user | Prevents more users from turning into blocked accounts | Platform connections: one in-process limiter per platform while there is one instance; moves to a shared store at the second instance (ADR-0033) |
 | 9 | **Shared data is computed once for everyone:** NFL data is league-agnostic; league scoring is cached per league | Cost grows with leagues, not with users × screens | nflverse tables are shared reference data (ETL spec §0.1); points are calculated in the app from stored stats (ADR-0007) |
 | 10 | **Schema changes only through migrations; contracts (schemas, API responses) are versioned** | Changes can roll out without breaking running instances or other users | Changed how it's met, not whether. Database: hand-applied statements kept in order in `sql/`, not a migration tool (ADR-0011). API: no version numbers; GraphQL schema evolution with `@deprecated` and a breaking-change check in CI (ADR-0016, ADR-0017) |
 
@@ -136,6 +139,13 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 | Frontend API client | Hand-written request layer (fetch, token, persisted hash); TanStack Query for caching; no GraphQL client library | ADR-0019 |
 | Frontend player table | Hand-rolled, with fixed-height row virtualization; no table library | ADR-0020 |
 | Who reads league data from the platforms (later phase) | The backend's platform connections, not the pipeline | ETL spec D15 |
+| How league data is stored | By resource class: persisted, replaceable MySQL cache, fetched on demand, or derived; no raw responses. Every platform field is mapped to a typed column or row, or excluded with a reason; no JSON or key-value storage; every scoring key and lineup position kept. Cache tables are upserted and drop rows absent from a fully validated response in the same transaction; transactions, final results and membership are never removed by a sync | ADR-0031, ADR-0038 |
+| When league data is refreshed | On request, blocking, against per-resource freshness limits; history daily on the existing scheduler; no continuous polling | ADR-0032 |
+| How platform calls are bounded | 5 s per attempt, one retry, 12 s budget, per-platform rate limit, coalesced duplicates | ADR-0033 |
+| Disconnect | Stop synchronizing, keep data marked not current; delete option before public deployment | ADR-0034 |
+| Platform player identity | Through `player_source`; no name matching | ADR-0035 |
+| League ownership and unrostered players | Calculated in the frontend | ADR-0036 |
+| Inactivity sign-out | 30 minutes, sliding; documented, not built | ADR-0037 |
 
 **Not decided (tracked elsewhere):** how user accounts are created, what per-user data is stored beyond settings, and which user actions are recorded — deferred to the real-league-integration phase (decision log, open question 10, via ADR-0021); hosting provider for the backend, the frontend and MySQL (decision log, open item 4; under active evaluation — see §6); backup and recovery (ETL spec D16); monitoring and alerting (decision log, open item 7; its own PRD later); where projections come from is decided: our own model (the Projections & rankings PRD); its approach and error metric are open there, and the Overview's placeholder formula is used until it ships.
 
@@ -148,9 +158,9 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 | nflverse tables (players, games, weekly stats, rosters, injuries, snaps, depth charts, play-by-play, teams) | Pipeline | MySQL (ETL spec §7.2) |
 | Ingest ledger, run records | Pipeline | MySQL |
 | Users and account-owned rows | API | MySQL, keyed to the Firebase `uid` |
-| Leagues, rosters, matchups, transactions, platform sign-ins (later phase) | Platform connections, in the backend | MySQL; sign-ins encrypted, key outside the database (guardrail row 4, §3) |
-| Live scores and lock status (later phase) | Platform connections' live tier | MySQL, disposable |
-| Weekly team snapshots and league-settings snapshots (later phase; the Overview's historical-snapshots term) | Platform connections, recorded for Lineup management and Trades | MySQL, append-only history with capture timestamps |
+| Leagues, rosters, matchups, transactions, platform sign-ins (later phase) | Platform connections, in the backend | MySQL, by resource class (ADR-0031); sign-ins encrypted, key outside the database (guardrail row 4, §3) |
+| Live scores and lock status (later phase) | Platform connections' live tier — deferred (owner, 2026-12-01) | MySQL, disposable |
+| Weekly team snapshots and league-settings snapshots (later phase; the Overview's historical-snapshots term) | Platform connections, recorded for Lineup management and Trades; not part of the Sleeper slice (owner, 2026-12-01) | MySQL, append-only history with capture timestamps |
 
 **API** (ADR-0014 to ADR-0017):
 - One GraphQL endpoint over public HTTPS. CORS allows only the frontend's origin. Every request carries a Firebase ID token in the `Authorization` header, and a request without a valid token is rejected.
@@ -162,6 +172,7 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 
 **Error handling**
 - Pipeline: a failed piece leaves the live table untouched; its publishing transaction is retried up to 2 more times within the run (schema review D1, not built), and a piece still failing is retried on the next run; structural problems block a load, value problems only warn (ETL spec §5.3, §8).
+- Platform reads (Sleeper slice): on failure the last good copy is returned marked stale with its error; with no usable copy the resource is reported unavailable, never as an empty list (ADR-0032, ADR-0033).
 - Platform changes (later phase): confirm → send → re-read → mark done only if the platform matches; log every attempt (Platform connections PRD).
 
 ## 6. Hosting and deployment requirements
@@ -173,10 +184,10 @@ Consolidated 2026-11-19, now that the hosting decision is active. What any hosti
 **Deployables:** three — frontend (static-capable Next.js app), backend (single Node process; Docker-ready), MySQL. The browser calls the backend directly over public HTTPS (ADR-0014).
 
 **Hard requirements (architecture-derived):**
-1. **Always-on backend** — no sleeping, no scale-to-zero: an in-process scheduler fires the 06:00 ET ingest (multi-minute runs, streamed CSV downloads from GitHub over HTTPS), and the later live tier polls every ≥60 s during game windows.
+1. **Always-on backend** — no sleeping, no scale-to-zero: an in-process scheduler fires the 06:00 ET ingest (multi-minute runs, streamed CSV downloads from GitHub over HTTPS), and the platform-connections daily history job runs on the same scheduler (ADR-0032). The live game-day tier (≥60 s polling) is deferred (owner, 2026-12-01).
 2. **Real MySQL 8 semantics** — session `TEMPORARY` tables (staging loads), foreign keys, transactions. MySQL-compatible engines must prove these specifically.
 3. **Backend ↔ MySQL low-latency/private networking preferred**; MySQL over TLS in production (§7).
-4. **Outbound egress** to nflverse GitHub releases (ingest) and Firebase (token verification); inbound HTTPS from the browser with CORS pinned to the frontend origin.
+4. **Outbound egress** to nflverse GitHub releases (ingest), Firebase (token verification) and, for platform connections, `api.sleeper.app` (HTTPS); inbound HTTPS from the browser with CORS pinned to the frontend origin.
 5. **Secrets** (DB credentials, Firebase admin key) held server-side as environment configuration, never in the repo or browser.
 6. **Backups** for MySQL (ETL spec D16): nflverse tables are rebuildable by backfill; user-owned rows are not.
 
@@ -200,6 +211,7 @@ Consolidated 2026-11-19, now that the hosting decision is active. What any hosti
 - Database: connect to MySQL over TLS; give the app a user limited to its own schema (it still needs DDL there, because the pipeline creates and drops staging tables).
 - Sign-in: decide whether the token check uses `checkRevoked`, which costs a Firebase call per request, so a disabled account is refused before its token expires (up to an hour).
 - More than one backend instance: keep rate-limit counts in a shared store; in memory, each instance counts separately.
+- Platform connections: the disconnect-and-delete choice is built and verified before deployment to live users (ADR-0034); Sleeper live synchronization stays disabled until permission is recorded (Platform connections PI-R16).
 - Dependency updates: Dependabot, which opens update pull requests on GitHub, or `npm outdated` and `npm audit` run by hand on a schedule.
 
 ## 8. Repositories and shared artifacts
@@ -235,16 +247,23 @@ The open register — distinct from §9's *accepted* trade-offs. Each item names
 | One backend host is a single point of failure | Risk (accepted for one user) | Outage until restart; no data loss given backups above | Stateless process + MySQL job state make a second instance a deploy, not a rewrite (§3 rows 5–7) | Revisit at deployment and if users grow · §7 |
 | Placeholder projection formula behind PROJ and ranks | Debt (decided interim) | Weak numbers until the model ships | Labeled as placeholder on every surface (Overview shared term) | Retired by the Projections phase · Projections & rankings PRD |
 | PRD targets largely Uncalibrated | Debt | Success measures unvalidated against real use | Two-label rule keeps the gap visible (templates §2) | Calibrate at the first live integration |
+| Sleeper's Terms of Use (updated 2026-11-17) require written consent for automated access | Risk (Sleeper slice) | Live synchronization can't be enabled; account action is possible if used without consent | Build and test on fixtures; live switch off by default; owner pursuing Sleeper's approval | Owner records the outcome · Platform connections PRD, PI-R16 (D-018) |
 | Frontend nav labels still read "Game day / Waivers & trades" | Debt | Built UI lags the 2026-11-18 PRD restructure | Two-line Nav change, already specified | Next frontend change · GitHub issue (nav labels) |
 
 ## 11. Growth triggers
 
+- Second backend instance → the platform rate-limit budget moves to a shared store (ADR-0033, guardrail row 8).
+- After the first hosted deployment → persistent, queryable monitoring (owner-approved target, 2026-12-01): frontend load and navigation times, time until data is visible, GraphQL and MySQL performance, platform latency and volume, caching, freshness, synchronization history and trends. Until then, structured application logs only, with no metrics tables (decision log item 7).
 - More users → no redesign (§3): add backend instances, move jobs to a separate worker (ADR-0008's upgrade trigger), enlarge the database, open sign-up.
 - Live board latency → server-sent-event subscriptions instead of polling (ADR-0017).
 - Outside API clients → add depth, alias and cost limits alongside trusted documents (ADR-0017).
 - Projections → the Projections & rankings model (its own phase, decided 2026-11-18); a separate modeling component if its compute outgrows the backend.
 
 ## 12. Change log
+
+- **v2.12 (2026-12-01):** ADR-0031 revised in place: explicit field mapping with no JSON or key-value storage; every scoring key and lineup position kept as rows, uninterpretable scoring keys flagged (league storage row).
+- **v2.11 (2026-12-01):** ADR-0038: ADR-0028's load rules apply to the nflverse pipeline; platform cache tables remove obsolete rows after a fully validated response (decisions table, league storage row).
+- **v2.10 (2026-12-01):** the owner's Sleeper integration decisions (ADR-0031 to ADR-0037): platform connections component and the Sleeper API in the diagram; per-resource freshness limits replace the 15-minute league target for the Sleeper slice, live tier deferred; guardrail rows 4, 5 and 8 say how platform connections meet them; decisions table, data ownership, error handling, egress, pre-deployment list, risk register and growth triggers (shared rate-limit store, post-deployment monitoring target) updated.
 
 - **v2.9 (2026-11-27):** every table loaded by upsert with a quarterly reconciliation (ADR-0028); play-by-play and depth charts recorded from 2026 on, every season kept (ADR-0013 corrected). Loading row of §3 and the trade-off register updated.
 - **v2.8 (2026-11-25):** the schema principles review's decisions (D1–D8, owner, 2026-11-23 to 2026-11-25) reflected: overlapping runs an accepted risk with in-run retries of the publishing transaction (§6 overlap note, guardrail list). The table-level changes (foreign keys, mapping and lookup tables, descriptor columns) are in the ETL spec v2.27, §7.2, which this document does not repeat.

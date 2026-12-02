@@ -2,7 +2,7 @@
 
 **A private analytical model that produces our own player projections and rankings — replacing the placeholder formula and every reliance on consensus or platform numbers — and powering the recommendation features that come after it.**
 
-**Last updated:** 2026-11-18 · created at the owner's direction (owner decisions of 2026-11-18: own model, own phase)
+**Last updated:** 2026-12-01 · interim Sleeper weekly projections added as a separate feasibility item (owner, 2026-12-01, tracker F11); not built during Platform connections. Earlier 2026-11-18 · created at the owner's direction (owner decisions of 2026-11-18: own model, own phase)
 
 ## At a glance
 
@@ -70,6 +70,17 @@ This feature builds the alternative: our own model, iterated privately, measured
 | **Accuracy display** | The app can show model error vs. actuals per position, per week |
 | **Input expansion** | Snap share, usage trends, play-by-play-derived features, and (when built) [Weather](feature-weather.md) feed the model |
 
+### Interim: Sleeper weekly projections (feasibility item, owner-approved 2026-12-01)
+
+A separate item, done before or alongside the model and never in place of it. The independent model above stays planned either way.
+
+| Step | Done when |
+| --- | --- |
+| **Feasibility** | Establishes whether Sleeper's weekly projected stat components are viable, reliable and permitted. Only community-reported, undocumented endpoints are known; no official projection API is documented ([research](../research/platform-apis-sleeper-yahoo-espn-research-2026-11-18.md) §1.1). If any of the three fails, the dependency is abandoned |
+| **If viable** | Weekly projected stat components are retrieved, mapped from Sleeper IDs through `player_source` ([ADR-0035](../design/decisions/ADR-0035-map-platform-player-ids-to-canonical-players-through-player-source.md)), turned into each league's projected points by the existing scoring ([ADR-0007](../design/decisions/ADR-0007-calculate-fantasy-points-in-the-app-from-stored-stats.md)), and shared across leagues. No historical projection versions are stored at this stage |
+
+Before implementation this needs two owner decisions: [ADR-0003](../design/decisions/ADR-0003-use-independent-sources-with-sleeper-filling-specific-gaps.md) says "We will not use Sleeper's undocumented endpoints", and Sleeper's Terms of Use (updated 2026-11-17) require written consent for automated access ([research, 2026-12-01](../research/sleeper-api-docs-and-terms-verification-2026-12-01.md) §2). Player news is separate: no documented Sleeper news endpoint is known.
+
 ## Later
 
 | Idea | Why it's parked |
@@ -94,6 +105,7 @@ This feature builds the alternative: our own model, iterated privately, measured
 | The error metric that defines "better" (MAE per game? rank correlation?) | Yes, answer first | Engineering (proposal), you (accept) | Open |
 | Retrain/refresh cadence (weekly after games load?) | No, answer during build | Engineering | Open |
 | Do DEF and K get modeled in version 1, or keep the placeholder longer? | No, answer during build | You | Open |
+| Interim Sleeper projections: is the undocumented source viable, reliable and permitted, and will the owner revise ADR-0003 to allow it? | Yes, for the interim item only | Engineering (feasibility), you (decision) | Open |
 
 ## Build order
 

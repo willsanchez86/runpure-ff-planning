@@ -472,9 +472,11 @@ Kept from v1.1–v1.3 so the material isn't lost.
 - **Yahoo:** official Fantasy Sports API, OAuth 2.0; refresh token in the credential store. Confirm resource paths and rate limits before coding (Platform connections PRD; moved from ETL PRD Q4).
 - **ESPN:** undocumented v3 API; private leagues need `espn_s2` and `SWID` cookies. Confirm the host and view names at build time; blocked on terms of service (Platform connections PRD; moved from ETL PRD Q2).
 - Credentials never appear in stored payloads or logs.
-- v1.3 stored each full raw response so a parser change never needed a re-pull. ADR-0005 keeps no raw downloads; league payloads can't be re-pulled for past weeks, so their storage needs its own decision when this phase starts.
+- v1.3 stored each full raw response so a parser change never needed a re-pull. ADR-0005 keeps no raw downloads; league payloads can't be re-pulled for past weeks, so their storage needs its own decision when this phase starts. *Decided 2026-12-01 (owner): storage by resource class, no raw response archive ([ADR-0031](../design/decisions/ADR-0031-store-platform-league-data-in-mysql-by-resource-class.md)); built under the [Platform connections spec](ff-platform-integration-spec.md).* ADR-0031 was revised in place later the same day (every platform field mapped or excluded, no JSON storage); this section is unaffected.
 
 ### 11.2 Live game-day tier
+
+*Deferred (owner, 2026-12-01): not part of the Sleeper slice; no specialized game-day polling ([ADR-0032](../design/decisions/ADR-0032-refresh-league-data-on-request-with-a-blocking-refresh-and-per-resource-freshness-limits.md)).*
 
 Polls live scores during game windows, at least every 60 seconds, from first kickoff to the last final; locks players at kickoff; writes disposable live tables replaced by batch data once games are final. It needs an always-on process: since ADR-0008, the Express backend is one, so whether the tier runs there or in a separate worker is decided with platform connections (D15). Needs the late-inactives source (Platform connections PRD; moved from ETL PRD Q5).
 
