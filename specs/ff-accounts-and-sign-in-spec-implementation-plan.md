@@ -1,6 +1,6 @@
 # Accounts and Sign-in — Implementation Plan
 
-**Date:** 2026-12-02 · **Status:** Approved (owner, 2026-12-02), with [the spec](ff-accounts-and-sign-in-spec.md) it builds. Nothing is built in the code repos yet.
+**Date:** 2026-12-02 · **Status:** Approved (owner, 2026-12-02), with [the spec](ff-accounts-and-sign-in-spec.md) it builds. Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`): exactly the code below. Not merged. Section V and the browser check (F7 step 3) are not done.
 **Branch:** `auth` in each repo · **Acceptance:** A1–A14, spec §8.
 
 **This code has been run.** On 2026-12-02 it was built in throwaway copies of backend `7522d79` and frontend `6cd2e23`, outside the repos.
@@ -35,7 +35,7 @@
 
 ## B1 — Database
 
-- [ ] **1.** Create `sql/0019_accounts.sql` with this script.
+- [x] **1.** Create `sql/0019_accounts.sql` with this script.
 
 <details><summary>Script: <code>sql/0019_accounts.sql</code></summary>
 
@@ -100,15 +100,15 @@ CREATE TABLE user_logins (
 
 </details>
 
-- [ ] **2.** In `sql/README.md`, add after the `0017` paragraph:
+- [x] **2.** In `sql/README.md`, add after the `0017` paragraph:
 
 > `0018_platform_connections.sql` adds the platform tables. `0019_accounts.sql` makes the Firebase uid the account ID, renames two platform tables and adds `user_logins` (ADR-0041 to ADR-0043). The old code can't run on the new tables: stop the backend, take a backup, run `0019`, then start the new backend.
 
 ## B2 — Account ID and table names
 
-- [ ] **1.** In `src/modules/platform/`, rename `platform_connection` to `user_platforms`, and `platform_user_league` to `user_leagues`.
-- [ ] **2.** In the same files, make every Runpure `userId` a `string`. Lock `users` by `user_id`.
-- [ ] **3.** In `connection.service.ts`, compare the user with the local bypass user instead of ID `0`.
+- [x] **1.** In `src/modules/platform/`, rename `platform_connection` to `user_platforms`, and `platform_user_league` to `user_leagues`.
+- [x] **2.** In the same files, make every Runpure `userId` a `string`. Lock `users` by `user_id`.
+- [x] **3.** In `connection.service.ts`, compare the user with the local bypass user instead of ID `0`.
 
 <details><summary>Changes: <code>src/modules/platform/model/connection.model.ts</code></summary>
 
@@ -308,7 +308,7 @@ CREATE TABLE user_logins (
 
 </details>
 
-- [ ] **4.** Update the tests for the new names and IDs. `schema.integration.test.ts` now expects `user_logins` and 128 foreign keys.
+- [x] **4.** Update the tests for the new names and IDs. `schema.integration.test.ts` now expects `user_logins` and 128 foreign keys.
 
 <details><summary>Changes: <code>src/modules/platform/platform.integration.test.ts</code></summary>
 
@@ -479,7 +479,7 @@ CREATE TABLE user_logins (
 
 ## B3 — Token check and gate
 
-- [ ] **1.** Replace `src/middleware/auth.ts`. It verifies the token with the Firebase Admin SDK, saves who is calling, and looks up their account. A missing account no longer stops the request here; the gate does that.
+- [x] **1.** Replace `src/middleware/auth.ts`. It verifies the token with the Firebase Admin SDK, saves who is calling, and looks up their account. A missing account no longer stops the request here; the gate does that.
 
 <details><summary>Code: <code>src/middleware/auth.ts</code></summary>
 
@@ -562,7 +562,7 @@ export function createAuthenticate(deps: AuthDeps = defaults): RequestHandler {
 
 </details>
 
-- [ ] **2.** Create `src/graphql/account-gate.ts`. With no account, it lets through only a mutation whose single field is `signIn`. Anything else gets 403 `ACCOUNT_REQUIRED`.
+- [x] **2.** Create `src/graphql/account-gate.ts`. With no account, it lets through only a mutation whose single field is `signIn`. Anything else gets 403 `ACCOUNT_REQUIRED`.
 
 <details><summary>Code: <code>src/graphql/account-gate.ts</code></summary>
 
@@ -599,7 +599,7 @@ export const accountGate: Plugin<GraphQLContext> = {
 
 </details>
 
-- [ ] **3.** Create `src/graphql/viewer.ts`. Resolvers use it to get the account, and it refuses if there is none. This is a second lock.
+- [x] **3.** Create `src/graphql/viewer.ts`. Resolvers use it to get the account, and it refuses if there is none. This is a second lock.
 
 <details><summary>Code: <code>src/graphql/viewer.ts</code></summary>
 
@@ -618,7 +618,7 @@ export function viewer(ctx: GraphQLContext): AppUser {
 
 </details>
 
-- [ ] **4.** Connect them: `builder.ts` (context), `server.ts` (gate), `routes/index.ts` (token check), and the platform resolvers (`viewer(ctx)` instead of `ctx.user`).
+- [x] **4.** Connect them: `builder.ts` (context), `server.ts` (gate), `routes/index.ts` (token check), and the platform resolvers (`viewer(ctx)` instead of `ctx.user`).
 
 <details><summary>Changes: <code>src/graphql/builder.ts</code></summary>
 
@@ -757,7 +757,7 @@ export function viewer(ctx: GraphQLContext): AppUser {
 
 ## B4 — The sign-in call
 
-- [ ] **1.** Replace `src/modules/account/model/user.model.ts`: find an account, add an account, add a login. All values are bound parameters.
+- [x] **1.** Replace `src/modules/account/model/user.model.ts`: find an account, add an account, add a login. All values are bound parameters.
 
 <details><summary>Code: <code>src/modules/account/model/user.model.ts</code></summary>
 
@@ -801,7 +801,7 @@ export async function insertLogin(connection: PoolConnection, userId: string, si
 
 </details>
 
-- [ ] **2.** Move the transaction helper to `src/db/transaction.ts` so accounts can use it. The platform module keeps its own settings in `model/db.ts`.
+- [x] **2.** Move the transaction helper to `src/db/transaction.ts` so accounts can use it. The platform module keeps its own settings in `model/db.ts`.
 
 <details><summary>Code: <code>src/db/transaction.ts</code></summary>
 
@@ -924,7 +924,7 @@ export async function inTransaction<T>(
 
 </details>
 
-- [ ] **3.** Create `src/modules/account/service/sign-in.service.ts`. Both rows save, or neither does. A failure logs only the database error number, because the full error would hold the user's ID.
+- [x] **3.** Create `src/modules/account/service/sign-in.service.ts`. Both rows save, or neither does. A failure logs only the database error number, because the full error would hold the user's ID.
 
 <details><summary>Code: <code>src/modules/account/service/sign-in.service.ts</code></summary>
 
@@ -957,7 +957,7 @@ export async function signIn(pool: Pool, identity: Identity): Promise<AppUser> {
 
 </details>
 
-- [ ] **4.** Replace `src/modules/account/graphql/account.graphql.ts`: adds `signIn`.
+- [x] **4.** Replace `src/modules/account/graphql/account.graphql.ts`: adds `signIn`.
 
 <details><summary>Code: <code>src/modules/account/graphql/account.graphql.ts</code></summary>
 
@@ -999,7 +999,7 @@ builder.mutationField('signIn', (fieldBuilder) =>
 
 </details>
 
-- [ ] **5.** Run `npm run schema`. The only change to `schema.graphql` is:
+- [x] **5.** Run `npm run schema`. The only change to `schema.graphql` is:
 
 ```graphql
   """Records this sign-in, creating the account on the first one."""
@@ -1008,7 +1008,7 @@ builder.mutationField('signIn', (fieldBuilder) =>
 
 ## B5 — Tests and finish
 
-- [ ] **1.** Create `src/modules/account/sign-in.integration.test.ts`. It covers: first and later sign-ins, 8 at once, a failed save, everything blocked without an account, bad tokens, chosen IDs, SQL in an ID, an ID over 50 characters, and no ID in the log.
+- [x] **1.** Create `src/modules/account/sign-in.integration.test.ts`. It covers: first and later sign-ins, 8 at once, a failed save, everything blocked without an account, bad tokens, chosen IDs, SQL in an ID, an ID over 50 characters, and no ID in the log.
 
 <details><summary>Tests: <code>src/modules/account/sign-in.integration.test.ts</code></summary>
 
@@ -1162,9 +1162,9 @@ describe('sign-in', { skip: onTestDb ? false : 'set DATABASE_URL=TEST_DATABASE_U
 
 </details>
 
-- [ ] **2.** In `README.md`, update the auth lines: any verified sign-in can call `signIn`; everything else needs an account, or gets 403 `ACCOUNT_REQUIRED`.
-- [ ] **3.** Run `npm run lint`, `npm run typecheck`, `npm test` and `npm audit --omit=dev`.
-- [ ] **4.** Commit B1 to B5 as one change, staging files by name. The parts don't work without each other.
+- [x] **2.** In `README.md`, update the auth lines: any verified sign-in can call `signIn`; everything else needs an account, or gets 403 `ACCOUNT_REQUIRED`.
+- [x] **3.** Run `npm run lint`, `npm run typecheck`, `npm test` and `npm audit --omit=dev`.
+- [x] **4.** Commit B1 to B5 as one change, staging files by name. The parts don't work without each other.
 
 ---
 
@@ -1172,8 +1172,8 @@ describe('sign-in', { skip: onTestDb ? false : 'set DATABASE_URL=TEST_DATABASE_U
 
 ## F1 — API layer
 
-- [ ] **1.** Run `npm run schema:pull`.
-- [ ] **2.** Create `graphql/signIn.graphql`, then run `npm run codegen` and `npm run persisted:copy`. Commit the backend's `persisted/frontend.json` in the backend.
+- [x] **1.** Run `npm run schema:pull`.
+- [x] **2.** Create `graphql/signIn.graphql`, then run `npm run codegen` and `npm run persisted:copy`. Commit the backend's `persisted/frontend.json` in the backend.
 
 <details><summary>Code: <code>graphql/signIn.graphql</code></summary>
 
@@ -1188,7 +1188,7 @@ mutation SignIn {
 
 </details>
 
-- [ ] **3.** Create `src/lib/api/authEvents.ts`: how the API layer reports a refused token or a missing account.
+- [x] **3.** Create `src/lib/api/authEvents.ts`: how the API layer reports a refused token or a missing account.
 
 <details><summary>Code: <code>src/lib/api/authEvents.ts</code></summary>
 
@@ -1217,7 +1217,7 @@ export function emitAuthEvent(event: AuthEvent): void {
 
 </details>
 
-- [ ] **4.** Update the API files: error status and code, a timeout, the `signIn` call, and no retry on 4xx.
+- [x] **4.** Update the API files: error status and code, a timeout, the `signIn` call, and no retry on 4xx.
 
 <details><summary>Changes: <code>src/lib/api/gql.ts</code></summary>
 
@@ -1367,7 +1367,7 @@ export function emitAuthEvent(event: AuthEvent): void {
 
 ## F2 — Sign-in helpers
 
-- [ ] **1.** Create `src/lib/auth/recordSignIn.ts`: sends `signIn`, with 3 retries after 1, 2 and 4 seconds.
+- [x] **1.** Create `src/lib/auth/recordSignIn.ts`: sends `signIn`, with 3 retries after 1, 2 and 4 seconds.
 
 <details><summary>Code: <code>src/lib/auth/recordSignIn.ts</code></summary>
 
@@ -1415,7 +1415,7 @@ export function recordSignIn(): Promise<Me> {
 
 </details>
 
-- [ ] **2.** Create `src/lib/auth/signInRecord.ts`: remembers which sign-in the backend confirmed, so a reload doesn't send it again and a failed one does.
+- [x] **2.** Create `src/lib/auth/signInRecord.ts`: remembers which sign-in the backend confirmed, so a reload doesn't send it again and a failed one does.
 
 <details><summary>Code: <code>src/lib/auth/signInRecord.ts</code></summary>
 
@@ -1454,7 +1454,7 @@ export function saveConfirmed(key: SignInKey): void {
 
 </details>
 
-- [ ] **3.** Create `src/lib/auth/emailLink.ts`: send a link, save the email, finish the link.
+- [x] **3.** Create `src/lib/auth/emailLink.ts`: send a link, save the email, finish the link.
 
 <details><summary>Code: <code>src/lib/auth/emailLink.ts</code></summary>
 
@@ -1517,7 +1517,7 @@ export async function finishLink(email: string, href: string): Promise<void> {
 
 </details>
 
-- [ ] **4.** Create `src/lib/auth/authErrors.ts`: turns Firebase errors into messages.
+- [x] **4.** Create `src/lib/auth/authErrors.ts`: turns Firebase errors into messages.
 
 <details><summary>Code: <code>src/lib/auth/authErrors.ts</code></summary>
 
@@ -1587,7 +1587,7 @@ export function linkProblem(error: unknown): LinkProblem {
 
 ## F3 — Session
 
-- [ ] **1.** Replace `src/lib/auth/AuthProvider.tsx`.
+- [x] **1.** Replace `src/lib/auth/AuthProvider.tsx`.
 
 | When | What it does |
 |---|---|
@@ -1823,7 +1823,7 @@ export function useAuth(): AuthContextValue {
 
 ## F4 — Spinner and failure screens
 
-- [ ] **1.** Create `src/components/Spinner.tsx` and its styles.
+- [x] **1.** Create `src/components/Spinner.tsx` and its styles.
 
 <details><summary>Code: <code>src/components/Spinner.tsx</code></summary>
 
@@ -1866,7 +1866,7 @@ export function Spinner() {
 
 </details>
 
-- [ ] **2.** Replace `src/lib/auth/AccountGate.tsx`: "Signing in…", "Your account isn't set up yet" and "Couldn't check your account", with Try again and Sign out.
+- [x] **2.** Replace `src/lib/auth/AccountGate.tsx`: "Signing in…", "Your account isn't set up yet" and "Couldn't check your account", with Try again and Sign out.
 
 <details><summary>Code: <code>src/lib/auth/AccountGate.tsx</code></summary>
 
@@ -1965,7 +1965,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
 
 ## F5 — Sign-in page
 
-- [ ] **1.** Create `src/app/sign-in/SignInFrame.tsx`: the box both sign-in pages use.
+- [x] **1.** Create `src/app/sign-in/SignInFrame.tsx`: the box both sign-in pages use.
 
 <details><summary>Code: <code>src/app/sign-in/SignInFrame.tsx</code></summary>
 
@@ -1996,7 +1996,7 @@ export function SignInFrame({ children }: { children: ReactNode }) {
 
 </details>
 
-- [ ] **2.** Replace `src/app/sign-in/page.tsx`: Google, email form, spinner, "Check your email". The invite-only line is gone.
+- [x] **2.** Replace `src/app/sign-in/page.tsx`: Google, email form, spinner, "Check your email". The invite-only line is gone.
 
 <details><summary>Code: <code>src/app/sign-in/page.tsx</code></summary>
 
@@ -2166,7 +2166,7 @@ export default function SignInPage() {
 
 </details>
 
-- [ ] **3.** Add the styles to `page.module.css`.
+- [x] **3.** Add the styles to `page.module.css`.
 
 <details><summary>Changes: <code>src/app/sign-in/page.module.css</code></summary>
 
@@ -2212,7 +2212,7 @@ export default function SignInPage() {
 
 ## F6 — Email link page
 
-- [ ] **1.** Create `src/app/sign-in/email/page.tsx`: signs in automatically, or asks for the email; handles a wrong email, an old link and no connection.
+- [x] **1.** Create `src/app/sign-in/email/page.tsx`: signs in automatically, or asks for the email; handles a wrong email, an old link and no connection.
 
 <details><summary>Code: <code>src/app/sign-in/email/page.tsx</code></summary>
 
@@ -2347,7 +2347,7 @@ export default function EmailLinkPage() {
 
 ## F7 — Tests and finish
 
-- [ ] **1.** Add and update the tests.
+- [x] **1.** Add and update the tests.
 
 | File | Covers |
 |---|---|
@@ -2869,9 +2869,9 @@ test("an old link offers a new one", async () => {
 
 </details>
 
-- [ ] **2.** Run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm audit --omit=dev --audit-level=high`.
+- [x] **2.** Run `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm audit --omit=dev --audit-level=high`.
 - [ ] **3.** In the browser: check phone and desktop width, keyboard only, and focus (spec §6.5).
-- [ ] **4.** Commit, staging files by name: F1; F2 and F3; F4 to F6; each with its tests.
+- [x] **4.** Commit, staging files by name: F1; F2 and F3; F4 to F6; each with its tests.
 
 ---
 

@@ -131,7 +131,7 @@ None.
 
 1. **Phase 0A** — automated feasibility checks: done.
 2. **Phase 1** — planning documents: this change.
-3. **Phase 2** — watch list in the backend and frontend. Authorized (owner, 2026-12-02) once the Phase 1 changes are merged and migration 0019 is in the backend.
+3. **Phase 2** — watch list in the backend and frontend. Authorized (owner, 2026-12-02) once the Phase 1 changes are merged (migration 0019, the other condition, is in the backend).
 4. **Phase 3** — the four GraphQL reads, MCP server, agent and traces, local only. WA-04 must pass before it closes.
 5. **Phase 4** — observation: 100 traces, the owner labels at least the first 30.
 6. **Phase 5** — evaluation design and development baseline.

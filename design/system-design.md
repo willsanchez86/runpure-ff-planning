@@ -1,6 +1,6 @@
 # System Design — Fantasy Workbench (Runpure FF)
 
-**Status:** Draft v2.15 · **Owner:** William Sanchez · **Date:** 2026-12-02
+**Status:** Draft v2.16 · **Owner:** William Sanchez · **Date:** 2026-12-02
 **Purpose:** how the system is put together: components, boundaries, data flow, and how the multi-user guardrail is met. Each choice is decided in an ADR (`design/decisions/`); this document puts them in one picture and cites them inline. It decides nothing itself.
 **Inputs:** PRDs (`prds/`), [`specs/ff-data-etl-storage-spec.md`](../specs/ff-data-etl-storage-spec.md), decision log [`design/architecture-decisions.md`](architecture-decisions.md). The change log is at the end (§12).
 
@@ -304,7 +304,8 @@ The open register — distinct from §9's *accepted* trade-offs. Each item names
 
 ## 12. Change log
 
-- **v2.15 (2026-12-02):** E09 Phase 1: MCP server, agent, authorization server and watch list added throughout as planned (ADR-0039, ADR-0044 to ADR-0047). "Every request carries a Firebase token" now says browser requests (§3 row 2, §5). Registered operations come from more than the web app. First hosted release: free, and not waiting for league integration (§6). Risks and trade-offs added. The owner approved ADR-0044 to ADR-0047 the same day; token forms, lifetimes and key handling are provisional until Phase 6 (access-control spec §0.4).
+- **v2.16 (2026-12-02):** E09 Phase 1: MCP server, agent, authorization server and watch list added throughout as planned (ADR-0039, ADR-0044 to ADR-0047). "Every request carries a Firebase token" now says browser requests (§3 row 2, §5). Registered operations come from more than the web app. First hosted release: free, and not waiting for league integration (§6). Risks and trade-offs added. The owner approved ADR-0044 to ADR-0047 the same day; token forms, lifetimes and key handling are provisional until Phase 6 (access-control spec §0.4).
+- **v2.15 (2026-12-02):** implementation started on ADR-0021 and ADR-0040 to ADR-0043 (accounts and sign-in, built on the `auth` branches, not merged).
 - **v2.14 (2026-12-02):** the owner's account decisions (ADR-0040 to ADR-0043): guardrail row 1, small-at-launch note, decisions table, not-decided list, data ownership, API access rule and pre-deployment list.
 - **v2.13 (2026-12-01):** ADR-0039: the planned E09 MCP server reaches the backend with exchanged tokens; the browser's Firebase ID-token path is unchanged (API section).
 - **v2.12 (2026-12-01):** ADR-0031 revised in place: explicit field mapping with no JSON or key-value storage; every scoring key and lineup position kept as rows, uninterpretable scoring keys flagged (league storage row).

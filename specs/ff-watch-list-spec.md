@@ -58,7 +58,7 @@ CREATE TABLE user_watch_list (
 ) ENGINE = InnoDB;
 ```
 
-- **Account key:** the Firebase uid, `VARCHAR(50)` ([ADR-0042](../design/decisions/ADR-0042-use-the-firebase-uid-as-the-account-id.md)). **Depends on** migration 0019 of the [accounts spec](ff-accounts-and-sign-in-spec.md): it must be on the backend's `main` first. Before writing this migration, check the `users`, `player` and `team` key types against the merged schema.
+- **Account key:** the Firebase uid, `VARCHAR(50)` ([ADR-0042](../design/decisions/ADR-0042-use-the-firebase-uid-as-the-account-id.md)). **Depends on** migration 0019 of the [accounts spec](ff-accounts-and-sign-in-spec.md): on the backend's `main` since 2026-12-02 (`270821c`); the key types above match it. Check them again when this migration is written.
 - **Uniqueness:** MySQL allows repeated NULLs in a unique key, so each key applies only to its own kind.
 - **Ingestion:** `player` and `team` are loaded by upsert and are never reconciled, so no load deletes a referenced row ([ADR-0028](../design/decisions/ADR-0028-load-every-table-by-upsert-and-reconcile-removed-rows-quarterly.md), `reconcile.service.ts`). `RESTRICT` protects against anything else.
 - **Rollback:** `DROP TABLE user_watch_list`, after deploying a backend without the feature. It deletes users' lists, so back up first.
@@ -103,7 +103,7 @@ Order: `addedAt`, then `playerId`. The list is capped (§3.3), so it isn't paged
 
 - The account is `ctx.user.id`. No argument carries a user ID.
 - Every statement has `user_id = ?` bound. All values are bound parameters.
-- The local sign-in bypass account (`local-dev` once the accounts work is built, `id` 0 today) is refused writes with `ACCOUNT_REQUIRED`, as platform connections do, and reads an empty list.
+- The local sign-in bypass account (`local-dev`) is refused writes with `ACCOUNT_REQUIRED`, as platform connections do, and reads an empty list.
 
 ### 3.3 Rules
 
@@ -176,6 +176,6 @@ Existing checks in both repositories must also pass.
 
 ## 6. Build order
 
-1. Backend, once migration 0019 is on `main`: migration, module, tests, contract, registered operations.
+1. Backend: migration, module, tests, contract, registered operations.
 2. Frontend: contract pull, stars, filter, tests.
 3. Verify WL-1 to WL-14. Reconcile the [player explorer spec](ff-player-explorer-spec.md).

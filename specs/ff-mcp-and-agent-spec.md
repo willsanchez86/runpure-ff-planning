@@ -213,7 +213,7 @@ All tools: `openWorldHint: false`. These are the exact names; no other tool is e
 
 ## 5. Local identity (Phases 3–5 only)
 
-The backend's existing `AUTH_MODE=disabled` uses account 0 (the ID `local-dev` once the [accounts spec](ff-accounts-and-sign-in-spec.md) is built), with no `users` row; today it is also an operator. It is **not** used: it can't own a list, and it would bypass ownership checks for everyone.
+The backend's existing `AUTH_MODE=disabled` uses the account ID `local-dev` ([accounts spec](ff-accounts-and-sign-in-spec.md)), with no `users` row; it is also an operator. It is **not** used: it can't own a list, and it would bypass ownership checks for everyone.
 
 - The MCP server gets its backend credential from one interface, `BackendCredentialSource`. Phase 3 uses `LocalTestAccount`; Phase 6 replaces it with token exchange and deletes it. Tools don't change.
 - `LocalTestAccount` signs a token valid for at most 5 minutes, with the issuer `runpure-local-dev`, the backend as audience and the test account as subject. The signing secret is an environment value, at least 32 random bytes, on this machine only.

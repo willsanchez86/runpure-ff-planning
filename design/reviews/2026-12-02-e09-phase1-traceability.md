@@ -75,7 +75,7 @@ Before this change only D13 (with O6) was recorded in this repository. All rows 
 
 | Feature | Spec | Enough to implement? |
 |---|---|---|
-| E09.1, E09.2 | WL | Yes: approved; needs migration 0019 |
+| E09.1, E09.2 | WL | Yes: approved; migration 0019 is in the backend |
 | E09.3, E09.4 | AC | Direction approved; production details provisional (§0.4) and deferred items (§0.2) are settled in Phase 6; needs Phase 0B |
 | E09.5, E09.6, E09.7 | MA | Yes: approved; limits provisional (O5); §0.3 validated in Phase 3 |
 | E09.8 | EV | Part 1 yes: approved; Part 2 only after Phase 4 (D18) |
@@ -108,4 +108,5 @@ The accounts and sign-in decisions (ADR-0040 to ADR-0043) merged to `main` as PR
 
 - The watch list's account key is the Firebase uid, `VARCHAR(50)`, and needs migration 0019 first (WL §2).
 - Anyone can create an account, which bears on O8 (AC §1.1).
-- The local bypass account becomes `local-dev` (MA §5).
+- The local bypass account is `local-dev` (MA §5).
+- PR #14 and the backend and frontend accounts work merged later the same day. Migration 0019 is on the backend's `main`, and its account key matches WL §2.

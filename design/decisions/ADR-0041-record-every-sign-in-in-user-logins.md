@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-02
+**Implementation started:** 2026-12-02
 **Deciders:** William Sanchez
 
 ## Context
