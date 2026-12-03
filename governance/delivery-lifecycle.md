@@ -2,7 +2,7 @@
 
 **Status:** Owner-approved (2026-11-19) — governing once this change is baselined to `main`
 
-**Last drafted:** 2026-12-02 (§8 workspace isolation added at the owner's direction; earlier 2026-11-18)
+**Last drafted:** 2026-12-02 (§8 workspace isolation added, then removed the same day at the owner's direction; earlier 2026-11-18)
 
 **Purpose:** Define a reusable path from an idea to an accepted, released, and maintained change, with clear handoffs and evidence. This process applies to features, infrastructure, fixes, and documentation changes; use only the stages and artifacts relevant to the work.
 
@@ -82,7 +82,6 @@ Finalization is **per affected document and stage**, not a declaration that ever
 - [ ] Acceptance criteria include observable outcomes and material failure/edge cases.
 - [ ] Dependencies, responsibilities, implementation approach, and verification plan are understood.
 - [ ] Any required baseline and design/specification gates in existing governance are satisfied; feature code has not started before its PRD and relied-on system design were committed.
-- [ ] Agent work runs in its own worktree and branch, and shared resources are identified (§8).
 
 ### Before accepting the change
 
@@ -134,44 +133,3 @@ Use the mapped documents as references rather than producing a new artifact at e
 | Implementation and documentation disagree | Reconcile as soon as detected, and verify alignment before acceptance. |
 | Automated checks pass despite a substantive inconsistency | Add a human review of requirements, design, evidence and actual behavior. |
 | Targets are marked validated without observations | Keep them Uncalibrated until supported by a recorded measurement window and method. |
-
-## 8. Workspace isolation for agent work
-
-**Standing requirement (owner, 2026-12-02).** Applies to every coding agent and every Runpure FF repository, current and future. Each independent agent implementation task, including documentation changes, works in its **own Git worktree on its own branch**. Agents may be running at the same time; none may disturb another's checkout.
-
-### Create
-
-1. Before creating anything, inspect what exists: `git fetch origin`, `git worktree list`, `git branch -avv`, `git status`.
-2. Create one sibling workspace folder per task, next to the main workspace: `RunpureFantasy-<TASK>` (for example `RunpureFantasy-E09`). Inside it, create one worktree per repository the task changes, named after the repository.
-3. Use a new branch named for the task, based on the latest `origin/main` unless the owner approved another base:
-   `git worktree add --no-track -b <task>-<purpose> "<workspace>/<repository>" origin/main`
-4. Verify: the new worktree is clean, on the new branch, and the original checkout's branch and status are unchanged.
-5. A repository created by a task (no `origin/main` yet) is created inside that task's workspace and carries this rule in its `AGENTS.md` from its first commit.
-
-Read-only inspection of committed source (`git show <ref>:<path>`) needs no worktree.
-
-### While working
-
-- Never switch branches, edit, stash, reset, clean or commit in another agent's checkout, and never remove another agent's worktree.
-- Stage files by name, so nothing unrelated is committed.
-- Files shared outside Git (planning drafts, spikes, evidence) are read in place. Changes to them are staged in the task's own workspace, never written over the shared copy.
-
-### Shared resources
-
-A worktree isolates files only. Databases, processes, ports, environment files and credentials stay shared. Before running a service, migration or integration test:
-
-- list what it would touch, and check for processes and ports already in use;
-- use a separate port and an isolated or throwaway test database; never apply a migration to, or write test data into, a shared database without the owner's authorization;
-- never stop another agent's process or change shared credentials;
-- don't copy secrets into the worktree unless the task needs them, and never commit them.
-
-### Reconcile before each pull request
-
-1. `git fetch origin`, then check what changed on `main` and whether other agents' branches touch the same files or numbers (ADR numbers, migration numbers).
-2. Bring the latest `origin/main` into the task branch and resolve conflicts there, keeping the other change's intent. Re-run the repository's checks.
-3. **Numbers:** ADR and migration numbers belong to whichever pull request merges first. The other branch renumbers before it merges.
-4. If another agent's unmerged work is a real dependency, report it to the owner. Don't copy, duplicate or modify it.
-
-### Clean up
-
-Remove only your own worktree, with `git worktree remove <path>` (no `--force`), after its branch is merged and `git status` there is clean. A worktree with uncommitted or unmerged work is never removed without the owner's authorization. Deleting a folder by hand leaves stale records; `git worktree prune` clears only records whose folder is already gone.

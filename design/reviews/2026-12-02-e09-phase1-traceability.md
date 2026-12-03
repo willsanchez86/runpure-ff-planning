@@ -59,7 +59,7 @@ Before this change only D13 (with O6) was recorded in this repository. All rows 
 | Phase 0A and 0B | ADR-0045; PRD | AC header | AC-1 | 0B |
 | ADR-0037 deferred | ADR-0039; decision log item 17 | AC §0.2 | AC-19 | 6 |
 | Code single use and PKCE | Research §6 | AC §1 | Tests 4.1–4.4 passed; AC-9 | 0A, 6 |
-| Worktree isolation | Delivery lifecycle §8 | — | AGENTS.md rule in each repository | now |
+| Worktree isolation | Removed by the owner the same day | — | — | — |
 | ADR-0044 to ADR-0047 approved | The ADRs; decision log | — | Merged | 1 |
 | Watch-list details W1–W6 approved | WL §0.2 | WL §2–§4 | WL-1 to WL-14 | 2 |
 | Late replies never overwrite newer state | WL §4.2 | WL §4.2 | WL-13 | 2 |
