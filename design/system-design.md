@@ -259,7 +259,7 @@ Consolidated 2026-11-19, now that the hosting decision is active. What any hosti
 | `runpure-ff-frontend` | Next.js app; generated GraphQL types; the list of registered queries, copied to the backend with every query change (ADR-0016) | The frontend |
 | `runpure-ff-ai-mcp` (E09 Phase 3; not created) | Python MCP server, agent, tracing, evaluation; its registered operations, copied to the backend with every change (ADR-0044) | The MCP server. The agent stays on the owner's machine |
 
-The backend and frontend are separate apps in separate repos (ADR-0008). The GraphQL schema file and the registered-operations files are the only artifacts shared between the code repos (ADR-0016, ADR-0044). The backend deploys first. Agents work in separate worktrees ([delivery lifecycle](../governance/delivery-lifecycle.md) §8).
+The backend and frontend are separate apps in separate repos (ADR-0008). The GraphQL schema file and the registered-operations files are the only artifacts shared between the code repos (ADR-0016, ADR-0044). The backend deploys first.
 
 ## 9. Trade-offs accepted
 

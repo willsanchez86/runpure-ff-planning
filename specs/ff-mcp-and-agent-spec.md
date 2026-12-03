@@ -44,7 +44,7 @@ Open and not settled here: O5 final limits, O7 model, O9 production traces.
 
 ## 1. Repository
 
-`runpure-ff-ai-mcp`, created in Phase 3 from the code-repo kit. Its `AGENTS.md` carries the worktree rule from the first commit (`governance/delivery-lifecycle.md` §8).
+`runpure-ff-ai-mcp`, created in Phase 3 from the code-repo kit.
 
 | Module | Holds | Must not |
 |---|---|---|

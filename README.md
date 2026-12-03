@@ -49,5 +49,4 @@ On GitHub, protect `main`: require the `docs` check and your approval on every p
 - An architecture-significant decision is recorded in an ADR, following [`governance/templates.md`](governance/templates.md) §1, and listed in the decision log. PRDs, the system design and specs it affects are updated in the same change.
 - Before an ADR's implementation starts, it is revised in place: a replacing decision is merged into it, the replacing ADR is deleted, later ADRs are renumbered and cross-references updated.
 - Once implementation has started (the ADR's **Implementation started** line is set), it is never edited except for its status line. A changed decision is then a new ADR that supersedes the old one.
-- Every agent task works in its own Git worktree and branch ([`governance/delivery-lifecycle.md`](governance/delivery-lifecycle.md) §8).
 - Do not bypass repository checks; `AGENTS.md` prohibits agents from committing with `--no-verify` (CI still runs independently).
