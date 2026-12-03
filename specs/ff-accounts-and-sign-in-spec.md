@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-02 · **Version:** v1.1 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`), not merged; real sign-in not verified (§8).
+**Date:** 2026-12-02 · **Version:** v1.2 (2026-12-03: logging, §4.5 and §5.7) · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`), not merged; real sign-in not verified (§8).
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -25,6 +25,7 @@
 | [ADR-0043](../design/decisions/ADR-0043-name-the-account-tables-users-user-logins-user-platforms-and-user-leagues.md) | Table names |
 | Owner, 2026-12-02 | Email link: the email is never in the link. The same browser finishes automatically from the saved email; otherwise a screen asks for the email |
 | Owner, 2026-12-02 | The sign-in button is disabled and shows visible progress while the backend works |
+| Owner, 2026-12-03 | Failures are logged as standard practice, so they can be found and reproduced, in production too (§4.5, §5.7) |
 | Owner, 2026-12-02 | Role-based permissions deferred until before deployment; `is_operator` is not used by this work, so the column stays, always `false` (§3.2) |
 
 ### 0.2 Details approved with this spec (owner, 2026-12-02)
@@ -195,6 +196,17 @@ One transaction:
 - The schema check, the source rules test and the platform tests use the new names. `sql/0002_users.sql` is history and stays as it is.
 - `schema.graphql` is regenerated. The Sleeper operations don't change.
 
+### 4.5 Logging
+
+One JSON line per event through the existing `logEvent` helper. Event names and fixed words only: never a token, email, user ID, key or error message. Responses don't change.
+
+| Event | When |
+|---|---|
+| `auth.firebase_setup_failed` | The service-account key is missing or broken |
+| `auth.token_missing` | A request had no token |
+| `auth.token_refused` | A token was refused; `reason` is a fixed word such as `wrong_firebase_project` |
+| `account.sign_in_recorded`, `account.sign_in_failed` | The result of `signIn` (§4.3) |
+
 ## 5. Frontend
 
 ### 5.1 Session states
@@ -236,6 +248,14 @@ Retried: network errors, timeouts and 5xx. Not retried: 401 and other 4xx. At mo
 ### 5.6 Sample mode
 
 Unchanged: no Firebase settings means a labelled sample session, and `signIn` in the sample source returns the sample user. The email form is hidden.
+
+### 5.7 Logging
+
+One JSON line per event in the browser console, in the backend's format (`src/lib/log.ts`). Names, codes, statuses and timings only: never a token, email, user ID, link, request body or error message.
+
+Logged: each sign-in step and its result, each failed API request, and each request that got no answer.
+
+Nothing is sent anywhere: in production these lines stay in the person's browser. Collecting them belongs to the monitoring PRD ([decision log](../design/architecture-decisions.md), open question 7).
 
 ## 6. Screens
 
