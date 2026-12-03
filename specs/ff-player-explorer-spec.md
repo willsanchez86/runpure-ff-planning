@@ -4,7 +4,7 @@
 
 **Date:** 2026-11-16 · **Version:** v1.0 · **Status:** Draft for owner review. No code exists yet.
 
-*Updated 2026-12-02 (owner, E09): the watch list is approved. The disabled ★ stubs and the Watchlist filter become live in E09 Phase 2, as the [watch-list spec](ff-watch-list-spec.md) states; built 2026-12-02, not merged. §1, §4.5, §6.1, §7 and §12 updated.*
+*Updated 2026-12-02 (owner, E09): the watch list is approved. The disabled ★ stubs and the Watchlist filter become live in E09 Phase 2, as the [watch-list spec](ff-watch-list-spec.md) states; built and merged 2026-12-02. §1, §4.5, §6.1, §7 and §12 updated.*
 
 *Updated 2026-12-01 (owner, tracker F04): player photos — the card hero and Compare chips show the nflverse headshot through the Next.js image optimizer, with initials until it loads and on any failure; the contract gains `Player.headshotUrl` (§6.1, §9.1, §11). Build details approved by the owner 2026-12-01 ([platform integration spec](ff-platform-integration-spec.md) §11, item 8). **Built 2026-12-01** on branch `f04-player-headshots` (backend `dba9945`, `1e84ebc`; frontend `497ecf8`), not yet merged. Automated checks pass in both repos. Not yet verified: the database coverage and host query, and the manual check in the running app (local MySQL was not running). The allowed hosts (`static.www.nfl.com/image/`, `a.espncdn.com/i/headshots/`) come from the data dictionary and must be confirmed against the data by that query. The optimizer follows no redirects (`images.maximumRedirects: 0`), because Next.js does not re-check a redirect target against `remotePatterns`.*
 

@@ -1,6 +1,6 @@
 # System Design — Fantasy Workbench (Runpure FF)
 
-**Status:** Draft v2.17 · **Owner:** William Sanchez · **Date:** 2026-12-02
+**Status:** Draft v2.19 · **Owner:** William Sanchez · **Date:** 2026-12-03
 **Purpose:** how the system is put together: components, boundaries, data flow, and how the multi-user guardrail is met. Each choice is decided in an ADR (`design/decisions/`); this document puts them in one picture and cites them inline. It decides nothing itself.
 **Inputs:** PRDs (`prds/`), [`specs/ff-data-etl-storage-spec.md`](../specs/ff-data-etl-storage-spec.md), decision log [`design/architecture-decisions.md`](architecture-decisions.md). The change log is at the end (§12).
 
@@ -23,7 +23,7 @@
 
 Fantasy Workbench is a personal web app for managing fantasy-football leagues on Sleeper, Yahoo and ESPN from one place. It is three deployable pieces plus two outside services: a **Next.js frontend** in the browser, a **single always-on Node process** (the Express backend: GraphQL API + data pipeline + scheduler), and **MySQL** as the only store — with **nflverse** supplying public NFL data and **Firebase Authentication** supplying sign-in. One user at launch; designed so more users never require rework (§3).
 
-**Planned, not built (epic E09):** a fourth deployable, a Python **MCP server** that offers the watch list and stored NFL data to AI clients, and an **authorization server** inside the backend that signs those clients' users in. An **agent** runs on the owner's machine as one client of the MCP server (ADR-0044, ADR-0045).
+**In build, not deployed (epic E09; the authorization server is not built):** a fourth deployable, a Python **MCP server** that offers the watch list and stored NFL data to AI clients, and an **authorization server** inside the backend that signs those clients' users in. An **agent** runs on the owner's machine as one client of the MCP server (ADR-0044, ADR-0045).
 
 ```mermaid
 flowchart LR
@@ -73,13 +73,13 @@ Purple: the backend process · Gray: outside services, the database, the browser
 | Next.js frontend | The screens. Calls the backend directly from the browser, with the user's Firebase ID token on every request | ADR-0002, ADR-0014 |
 | Firebase Authentication | Sign-in (Google + passwordless email link). The backend verifies each ID token with the Firebase Admin SDK; the first sign-in creates the account | ADR-0015, ADR-0021, ADR-0040 |
 | Express backend | One always-on Node process, built as a layered modular monolith (routes, middleware, controllers/resolvers, services, models). Holds the API, the pipeline, its scheduler and the backfill command | ADR-0008 |
-| GraphQL endpoint | GraphQL Yoga mounted on Express; schema written code-first with Pothos; only registered operations are accepted: the web app's, the operators', and (E09, planned) the MCP server's; per-request DataLoaders batch lookups | ADR-0017, ADR-0016, ADR-0044 |
+| GraphQL endpoint | GraphQL Yoga mounted on Express; schema written code-first with Pothos; only registered operations are accepted: the web app's, the operators', and (E09 Phase 3, built; not merged) the MCP server's; per-request DataLoaders batch lookups | ADR-0017, ADR-0016, ADR-0044 |
 | Pipeline | Streams nflverse CSV files, maps columns by hand, loads staging tables and swaps each piece in one transaction | ADR-0006, ADR-0009, ADR-0012; ETL spec |
 | MySQL | The only store: app tables, the ingest ledger, run records, users and account-owned rows. No raw files are kept | ADR-0005, ADR-0010, ADR-0011 |
-| Watch list (E09 Phase 2, built; not merged) | One league-agnostic list per account, holding players and team defenses; used by the app and the MCP server | ADR-0046; [watch-list spec](../specs/ff-watch-list-spec.md) |
+| Watch list (E09 Phase 2, built) | One league-agnostic list per account, holding players and team defenses; used by the app and the MCP server | ADR-0046; [watch-list spec](../specs/ff-watch-list-spec.md) |
 | Authorization server (E09 Phase 6, planned) | node-oidc-provider in the backend process. Signs MCP clients' users in through Firebase and issues tokens for the MCP server; exchanges them for backend tokens. Production details are provisional until Phase 6 | ADR-0045, ADR-0039; [access-control spec](../specs/ff-mcp-access-control-spec.md) |
-| MCP server (E09 Phase 3, planned) | Python, no model, no database driver. Seven tools, each a set of registered GraphQL operations. Checks each caller's token from Phase 6 | ADR-0044; [MCP and agent spec](../specs/ff-mcp-and-agent-spec.md) |
-| Agent (E09 Phase 3, planned) | Python, on the owner's machine. Holds the model, asks for approval in code, writes traces to local files | ADR-0044, ADR-0047 |
+| MCP server (E09 Phase 3, built; works over a local port) | Python, no model, no database driver. Seven tools, each a set of registered GraphQL operations. Checks each caller's token from Phase 6 | ADR-0044; [MCP and agent spec](../specs/ff-mcp-and-agent-spec.md) |
+| Agent (E09 Phase 3, built; not run with a real model) | Python, on the owner's machine. Holds the model, asks for approval in code, writes traces to local files | ADR-0044, ADR-0047 |
 | Platform connections (Sleeper slice designed, not built) | Reads the user's Sleeper leagues through the documented public API when the app asks and the stored copy is past its freshness limit; a daily job synchronizes history; one per-platform rate limiter | ADR-0031 to ADR-0036; [Platform connections spec](../specs/ff-platform-integration-spec.md) |
 
 **The boundary rule:** the pipeline handles league-agnostic data that needs no sign-in to any account (nflverse now; the snapshot archiver later). Everything tied to a user's accounts and leagues belongs to platform connections, also inside the backend (ETL spec D15).
@@ -257,7 +257,7 @@ Consolidated 2026-11-19, now that the hosting decision is active. What any hosti
 | `runpure-ff-planning` (this one) | PRDs, system design, ADRs, specs, research, templates, doc checks | Nothing |
 | `runpure-ff-backend` | Express server: GraphQL API, pipeline, scheduler, backfill, `sql/` schema statements, `schema.graphql` | The backend process |
 | `runpure-ff-frontend` | Next.js app; generated GraphQL types; the list of registered queries, copied to the backend with every query change (ADR-0016) | The frontend |
-| `runpure-ff-ai-mcp` (E09 Phase 3; not created) | Python MCP server, agent, tracing, evaluation; its registered operations, copied to the backend with every change (ADR-0044) | The MCP server. The agent stays on the owner's machine |
+| `runpure-ff-ai-mcp` (E09 Phase 3; local only, not on GitHub yet) | Python MCP server, agent, tracing, evaluation; its registered operations, copied to the backend with every change (ADR-0044) | The MCP server. The agent stays on the owner's machine |
 
 The backend and frontend are separate apps in separate repos (ADR-0008). The GraphQL schema file and the registered-operations files are the only artifacts shared between the code repos (ADR-0016, ADR-0044). The backend deploys first.
 
@@ -287,7 +287,8 @@ The open register — distinct from §9's *accepted* trade-offs. Each item names
 | Placeholder projection formula behind PROJ and ranks | Debt (decided interim) | Weak numbers until the model ships | Labeled as placeholder on every surface (Overview shared term) | Retired by the Projections phase · Projections & rankings PRD |
 | A real Claude client has never signed in (only automated checks with a made-up user) | Risk (E09) | Phase 6 can't start; sign-in and exchange may need rework | Phase 0B test before Phase 6; D28 if it fails | Before E09 Phase 6 · Watch list and AI access PRD |
 | JWT access tokens can't be revoked one at a time | Risk (E09 Phase 6) | Access can outlive a revocation by one backend-token lifetime | Short lifetimes; revoke the grant | Reviewer revocation, O8 · access-control spec §1.2 |
-| Security software on the owner's machine alters local replies on paths ending in `/mcp` | Risk (E09, local) | Broken local MCP traffic | Use another path; don't disable it | E09 Phase 3 · MCP and agent spec §4.3 |
+| On the owner's machine, replies with a length to MCP requests arrive with wrong framing: path `/mcp`, or any request with `Mcp-Protocol-Version` (2026-12-03). What does it is unknown | Risk (E09, local; worked around) | Local MCP traffic over a port could fail again | The MCP server sends chunked replies, which arrive intact; security software is never disabled | If it fails again, or another client or machine is used · MCP and agent spec §4.3 |
+| The approval recheck isn't a lock: an entry added just before an approved clear is removed unseen | Risk (E09) | One entry lost without a report | Recheck after approval narrows the gap | A conditional write in the backend, if the owner asks · MCP and agent spec §6.1 |
 | Injury history keeps one report per game week, with no report date since 2025 | Debt (data) | Changes inside a week can't be seen | Compare week to week and report gaps (owner, 2026-12-02) | Only if the owner asks for daily history · MCP and agent spec §2.4 |
 | PRD targets largely Uncalibrated | Debt | Success measures unvalidated against real use | Two-label rule keeps the gap visible (templates §2) | Calibrate at the first live integration |
 | Sleeper's Terms of Use (updated 2026-11-17) require written consent for automated access | Risk (Sleeper slice) | Live synchronization can't be enabled; account action is possible if used without consent | Build and test on fixtures; live switch off by default; owner pursuing Sleeper's approval | Owner records the outcome · Platform connections PRD, PI-R16 (D-018) |
@@ -304,6 +305,8 @@ The open register — distinct from §9's *accepted* trade-offs. Each item names
 
 ## 12. Change log
 
+- **v2.19 (2026-12-03):** the MCP server sends chunked replies and works over a local port; the reply risk is restated, and the approval recheck's remaining gap is listed.
+- **v2.18 (2026-12-03):** implementation started on ADR-0044 and ADR-0047: the four reads, MCP server, agent, traces and notebook are built, not merged and not deployed. The local-reply risk is restated from new evidence.
 - **v2.17 (2026-12-02):** implementation started on ADR-0046: the watch list is built in the backend and frontend (E09 Phase 2), not merged.
 - **v2.16 (2026-12-02):** E09 Phase 1: MCP server, agent, authorization server and watch list added throughout as planned (ADR-0039, ADR-0044 to ADR-0047). "Every request carries a Firebase token" now says browser requests (§3 row 2, §5). Registered operations come from more than the web app. First hosted release: free, and not waiting for league integration (§6). Risks and trade-offs added. The owner approved ADR-0044 to ADR-0047 the same day; token forms, lifetimes and key handling are provisional until Phase 6 (access-control spec §0.4).
 - **v2.15 (2026-12-02):** implementation started on ADR-0021 and ADR-0040 to ADR-0043 (accounts and sign-in, built on the `auth` branches, not merged).

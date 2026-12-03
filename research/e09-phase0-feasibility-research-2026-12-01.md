@@ -74,6 +74,8 @@ node-oidc-provider has no RFC 8693 grant. The maintainer's only reply to a reque
 
 On the owner's machine, any loopback HTTP response whose path ends in an `mcp` segment (`/mcp`, `/v1/mcp`, `/MCP`, …) reaches the client re-labelled `transfer-encoding: chunked`. This happens even from a bare Node `http` server. Node itself writes a correct `Content-Length` response. The client sometimes cannot parse the result (`Invalid character in chunk size`). Other paths (`/mcp-spike`, `/graphql`, `/token`) are untouched. `NODE_EXTRA_CA_CERTS` points at Norton's certificate and `wsc_proxy.exe` is running, so the cause is very probably Norton's web protection. The spike serves its stub at `/mcp-spike` to keep this out of the authorization test. **It will affect Phase 3**, where the Python MCP server's default endpoint is `/mcp`. Probes: `evidence/norton-*.txt`.
 
+**Correction (2026-12-03):** the path isn't the only trigger. A request with the header `Mcp-Protocol-Version` is affected on any path, and a reply sent in real chunks isn't. The body itself arrives unchanged. What does it was not established, so "by Norton" above is a guess, not a finding. See the [MCP and agent spec](../specs/ff-mcp-and-agent-spec.md) §4.3.
+
 ## 6. Still to run: real Claude sign-in (Phase 0B, owner action)
 
 *Deferred by the owner on 2026-12-02 until immediately before Phase 6. The spike, runbook, evidence and cleanup steps are kept as they are.*

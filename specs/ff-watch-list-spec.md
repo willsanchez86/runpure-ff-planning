@@ -2,7 +2,7 @@
 
 **The watch list in the backend (E09.1) and the Player explorer (E09.2): table, GraphQL operations, stars and the watched-only filter.**
 
-**Date:** 2026-12-02 · **Version:** v1.1 · **Status:** Approved (owner, 2026-12-02). Built 2026-12-02 on the `e09-phase2-watch-list` branches, not merged (§7).
+**Date:** 2026-12-02 · **Version:** v1.1 · **Status:** Approved (owner, 2026-12-02). Built 2026-12-02 and merged (§7).
 **Implements:** [`prds/feature-watch-list-and-ai-access.md`](../prds/feature-watch-list-and-ai-access.md) WA-01 to WA-04; [`prds/feature-player-explorer.md`](../prds/feature-player-explorer.md) (stars, watched-only filter).
 **Builds on:** [player explorer spec](ff-player-explorer-spec.md), [frontend foundation spec](ff-frontend-foundation-spec.md) §5–§6.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
