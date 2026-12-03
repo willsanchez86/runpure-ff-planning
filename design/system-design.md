@@ -1,6 +1,6 @@
 # System Design — Fantasy Workbench (Runpure FF)
 
-**Status:** Draft v2.18 · **Owner:** William Sanchez · **Date:** 2026-12-03
+**Status:** Draft v2.19 · **Owner:** William Sanchez · **Date:** 2026-12-03
 **Purpose:** how the system is put together: components, boundaries, data flow, and how the multi-user guardrail is met. Each choice is decided in an ADR (`design/decisions/`); this document puts them in one picture and cites them inline. It decides nothing itself.
 **Inputs:** PRDs (`prds/`), [`specs/ff-data-etl-storage-spec.md`](../specs/ff-data-etl-storage-spec.md), decision log [`design/architecture-decisions.md`](architecture-decisions.md). The change log is at the end (§12).
 
@@ -78,7 +78,7 @@ Purple: the backend process · Gray: outside services, the database, the browser
 | MySQL | The only store: app tables, the ingest ledger, run records, users and account-owned rows. No raw files are kept | ADR-0005, ADR-0010, ADR-0011 |
 | Watch list (E09 Phase 2, built) | One league-agnostic list per account, holding players and team defenses; used by the app and the MCP server | ADR-0046; [watch-list spec](../specs/ff-watch-list-spec.md) |
 | Authorization server (E09 Phase 6, planned) | node-oidc-provider in the backend process. Signs MCP clients' users in through Firebase and issues tokens for the MCP server; exchanges them for backend tokens. Production details are provisional until Phase 6 | ADR-0045, ADR-0039; [access-control spec](../specs/ff-mcp-access-control-spec.md) |
-| MCP server (E09 Phase 3, built; network use not verified) | Python, no model, no database driver. Seven tools, each a set of registered GraphQL operations. Checks each caller's token from Phase 6 | ADR-0044; [MCP and agent spec](../specs/ff-mcp-and-agent-spec.md) |
+| MCP server (E09 Phase 3, built; works over a local port) | Python, no model, no database driver. Seven tools, each a set of registered GraphQL operations. Checks each caller's token from Phase 6 | ADR-0044; [MCP and agent spec](../specs/ff-mcp-and-agent-spec.md) |
 | Agent (E09 Phase 3, built; not run with a real model) | Python, on the owner's machine. Holds the model, asks for approval in code, writes traces to local files | ADR-0044, ADR-0047 |
 | Platform connections (Sleeper slice designed, not built) | Reads the user's Sleeper leagues through the documented public API when the app asks and the stored copy is past its freshness limit; a daily job synchronizes history; one per-platform rate limiter | ADR-0031 to ADR-0036; [Platform connections spec](../specs/ff-platform-integration-spec.md) |
 
@@ -287,7 +287,8 @@ The open register — distinct from §9's *accepted* trade-offs. Each item names
 | Placeholder projection formula behind PROJ and ranks | Debt (decided interim) | Weak numbers until the model ships | Labeled as placeholder on every surface (Overview shared term) | Retired by the Projections phase · Projections & rankings PRD |
 | A real Claude client has never signed in (only automated checks with a made-up user) | Risk (E09) | Phase 6 can't start; sign-in and exchange may need rework | Phase 0B test before Phase 6; D28 if it fails | Before E09 Phase 6 · Watch list and AI access PRD |
 | JWT access tokens can't be revoked one at a time | Risk (E09 Phase 6) | Access can outlive a revocation by one backend-token lifetime | Short lifetimes; revoke the grant | Reviewer revocation, O8 · access-control spec §1.2 |
-| Some local MCP replies arrive with wrong framing on the owner's machine, also on paths that don't end in `/mcp` (2026-12-03). Cause not established | Risk (E09, local) | Local MCP traffic over a port fails | Owner decides how to proceed; security software is never disabled | Phase 3 exit · MCP and agent spec §11 |
+| On the owner's machine, replies with a length to MCP requests arrive with wrong framing: path `/mcp`, or any request with `Mcp-Protocol-Version` (2026-12-03). What does it is unknown | Risk (E09, local; worked around) | Local MCP traffic over a port could fail again | The MCP server sends chunked replies, which arrive intact; security software is never disabled | If it fails again, or another client or machine is used · MCP and agent spec §4.3 |
+| The approval recheck isn't a lock: an entry added just before an approved clear is removed unseen | Risk (E09) | One entry lost without a report | Recheck after approval narrows the gap | A conditional write in the backend, if the owner asks · MCP and agent spec §6.1 |
 | Injury history keeps one report per game week, with no report date since 2025 | Debt (data) | Changes inside a week can't be seen | Compare week to week and report gaps (owner, 2026-12-02) | Only if the owner asks for daily history · MCP and agent spec §2.4 |
 | PRD targets largely Uncalibrated | Debt | Success measures unvalidated against real use | Two-label rule keeps the gap visible (templates §2) | Calibrate at the first live integration |
 | Sleeper's Terms of Use (updated 2026-11-17) require written consent for automated access | Risk (Sleeper slice) | Live synchronization can't be enabled; account action is possible if used without consent | Build and test on fixtures; live switch off by default; owner pursuing Sleeper's approval | Owner records the outcome · Platform connections PRD, PI-R16 (D-018) |
@@ -304,6 +305,7 @@ The open register — distinct from §9's *accepted* trade-offs. Each item names
 
 ## 12. Change log
 
+- **v2.19 (2026-12-03):** the MCP server sends chunked replies and works over a local port; the reply risk is restated, and the approval recheck's remaining gap is listed.
 - **v2.18 (2026-12-03):** implementation started on ADR-0044 and ADR-0047: the four reads, MCP server, agent, traces and notebook are built, not merged and not deployed. The local-reply risk is restated from new evidence.
 - **v2.17 (2026-12-02):** implementation started on ADR-0046: the watch list is built in the backend and frontend (E09 Phase 2), not merged.
 - **v2.16 (2026-12-02):** E09 Phase 1: MCP server, agent, authorization server and watch list added throughout as planned (ADR-0039, ADR-0044 to ADR-0047). "Every request carries a Firebase token" now says browser requests (§3 row 2, §5). Registered operations come from more than the web app. First hosted release: free, and not waiting for league integration (§6). Risks and trade-offs added. The owner approved ADR-0044 to ADR-0047 the same day; token forms, lifetimes and key handling are provisional until Phase 6 (access-control spec §0.4).

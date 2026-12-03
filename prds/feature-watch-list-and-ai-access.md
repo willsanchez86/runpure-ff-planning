@@ -2,7 +2,7 @@
 
 **Star players in the app, then ask an AI agent about them or have it change the list with your approval. How often the agent is right is measured on real data and published.**
 
-**Last updated:** 2026-12-03 · Phase 3 build state recorded. 2026-12-02: requirements WA-01 to WA-14, first-release scope and exclusions approved by the owner; WA-04 moved to the Phase 3 exit. First version the same day (plan Revision 3, 2026-12-01; decisions of 2026-12-02)
+**Last updated:** 2026-12-03 · Phase 3 build state recorded; WA-08, WA-09 and WA-12 made explicit (fixes approved by the owner); O14 listed. 2026-12-02: requirements WA-01 to WA-14, first-release scope and exclusions approved by the owner; WA-04 moved to the Phase 3 exit. First version the same day (plan Revision 3, 2026-12-01; decisions of 2026-12-02)
 
 ## At a glance
 
@@ -77,11 +77,11 @@ You can look up any player, but you can't keep a list of the ones you care about
 | WA-05 | **Exactly seven tools** (E09.5) | `find_players`, `player_stats`, `get_watch_list`, `watch_list_changes`, `add_to_watch_list`, `remove_from_watch_list`, `clear_watch_list`. Each read returns the same data as the equivalent direct query; each write is confirmed by reading the list back |
 | WA-06 | **Filtering happens in the backend** (E09.5) | No tool fetches a whole season to filter it. The Python repository has no database driver |
 | WA-07 | **What changed for my players** (E09.5) | Injury status compared week to week; depth-chart position from dated records. Where data is missing the answer says so; missing data is never shown as "no change". Team defenses are reported as not covered |
-| WA-08 | **Approval per request** (E09.6) | All writes proposed for one message are collected before any runs. A removal, a clear, or a change to more than one entry gets one confirmation. Declining changes nothing. One added entry needs no confirmation. Separate messages are judged separately |
-| WA-09 | **Run limits** (E09.6) | A run that reaches a limit stops, says so, and writes nothing that was not approved |
+| WA-08 | **Approval per request** (E09.6) | All writes proposed for one message are collected before any runs. A removal, a clear, or a change to more than one entry gets one confirmation. Declining changes nothing. One added entry needs no confirmation. Separate messages are judged separately. If the list changes in a way that matters while the person decides, the approval ends and nothing changes |
+| WA-09 | **Run limits** (E09.6) | A run that reaches a limit stops, says so, and writes nothing that was not approved. If changes have started, the list is read back and the report says what was and wasn't made |
 | WA-10 | **Access control** (E09.3, E09.4, E09.5) | No token, a token for another audience, an expired token, or a write with a read-only token is refused. A valid token works only as its own user. The caller's own token never reaches the backend. The frontend's sign-in is unchanged |
 | WA-11 | **Standard clients can connect** (E09.3) | A real Claude client signs in and changes its own list |
-| WA-12 | **Traces** (E09.7) | Each agent run writes one trace file covering model calls, tool calls, GraphQL calls and approvals. Its trace id is in the server's log. No credential is ever written; no raw trace is published |
+| WA-12 | **Traces** (E09.7) | Each agent run writes one trace file covering model calls, tool calls, GraphQL calls and approvals. Its trace id is in the server's log. No credential is ever written; no raw trace is published. A trace that can't be saved never changes or hides what happened |
 | WA-13 | **Measured results** (E09.8) | 100 real traces, at least the first 30 labeled by the owner; then a development baseline; then one final held-out campaign on the authenticated system, with margin of error, failure categories, environment, data reference and cost |
 | WA-14 | **Hosted for free** (E09.9) | E08 deploys the backend with its scheduler and ingestion, MySQL, the authorization server and the MCP server at zero monthly cost, after the F18 release gates pass. A client outside the owner's network signs in and completes a tool call over HTTPS |
 
@@ -119,6 +119,7 @@ None.
 | O7 The agent's Claude model | Phase 5 exit | You, from baseline cost | Open |
 | O8 Reviewer accounts: creating, onboarding, revoking | Phase 6 | You | Open |
 | O9 Production traces: contents, privacy, retention, access | Phase 7 | You | Open |
+| O14 Local traces: how long they are kept, and how they are deleted | Before the 100 traces, recommended | You | Open |
 | O10 What else is published | Phase 8 | You | Open |
 | O11 Is the frontend hosted? | Phase 7 | You | Open |
 | O12 Final campaign: local with the fixed dataset, or deployed with live data | Final campaign; decide before Phase 7 | You | Open |
