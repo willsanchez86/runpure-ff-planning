@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-01 (E09 plan Revision 3: D1–D3); team defenses and signed-out access decided 2026-12-02 · recorded and text approved 2026-12-02
+**Implementation started:** 2026-12-02
 **Deciders:** William Sanchez
 
 ## Context

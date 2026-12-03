@@ -1,6 +1,6 @@
 # System Design — Fantasy Workbench (Runpure FF)
 
-**Status:** Draft v2.16 · **Owner:** William Sanchez · **Date:** 2026-12-02
+**Status:** Draft v2.17 · **Owner:** William Sanchez · **Date:** 2026-12-02
 **Purpose:** how the system is put together: components, boundaries, data flow, and how the multi-user guardrail is met. Each choice is decided in an ADR (`design/decisions/`); this document puts them in one picture and cites them inline. It decides nothing itself.
 **Inputs:** PRDs (`prds/`), [`specs/ff-data-etl-storage-spec.md`](../specs/ff-data-etl-storage-spec.md), decision log [`design/architecture-decisions.md`](architecture-decisions.md). The change log is at the end (§12).
 
@@ -76,7 +76,7 @@ Purple: the backend process · Gray: outside services, the database, the browser
 | GraphQL endpoint | GraphQL Yoga mounted on Express; schema written code-first with Pothos; only registered operations are accepted: the web app's, the operators', and (E09, planned) the MCP server's; per-request DataLoaders batch lookups | ADR-0017, ADR-0016, ADR-0044 |
 | Pipeline | Streams nflverse CSV files, maps columns by hand, loads staging tables and swaps each piece in one transaction | ADR-0006, ADR-0009, ADR-0012; ETL spec |
 | MySQL | The only store: app tables, the ingest ledger, run records, users and account-owned rows. No raw files are kept | ADR-0005, ADR-0010, ADR-0011 |
-| Watch list (E09 Phase 2, planned) | One league-agnostic list per account, holding players and team defenses; used by the app and the MCP server | ADR-0046; [watch-list spec](../specs/ff-watch-list-spec.md) |
+| Watch list (E09 Phase 2, built; not merged) | One league-agnostic list per account, holding players and team defenses; used by the app and the MCP server | ADR-0046; [watch-list spec](../specs/ff-watch-list-spec.md) |
 | Authorization server (E09 Phase 6, planned) | node-oidc-provider in the backend process. Signs MCP clients' users in through Firebase and issues tokens for the MCP server; exchanges them for backend tokens. Production details are provisional until Phase 6 | ADR-0045, ADR-0039; [access-control spec](../specs/ff-mcp-access-control-spec.md) |
 | MCP server (E09 Phase 3, planned) | Python, no model, no database driver. Seven tools, each a set of registered GraphQL operations. Checks each caller's token from Phase 6 | ADR-0044; [MCP and agent spec](../specs/ff-mcp-and-agent-spec.md) |
 | Agent (E09 Phase 3, planned) | Python, on the owner's machine. Holds the model, asks for approval in code, writes traces to local files | ADR-0044, ADR-0047 |
@@ -184,7 +184,7 @@ Firm, from ADR-0001. **Rule:** the app launches with one user (you), but no desi
 | nflverse tables (players, games, weekly stats, rosters, injuries, snaps, depth charts, play-by-play, teams) | Pipeline | MySQL (ETL spec §7.2) |
 | Ingest ledger, run records | Pipeline | MySQL |
 | Users, sign-in records and account-owned rows | API | MySQL, keyed to the Firebase `uid` (ADR-0041, ADR-0042) |
-| Watch list (E09, planned) | API | MySQL, account-owned |
+| Watch list (E09) | API | MySQL, account-owned |
 | MCP sign-in state: grants, codes, sessions (E09 Phase 6, planned) | Authorization server | MySQL, identifiers hashed; signing keys in secret configuration |
 | Agent and MCP server traces (E09, planned) | Agent; MCP server | Local files on each machine; never published raw (production policy open, O9) |
 | Leagues, rosters, matchups, transactions, platform sign-ins (later phase) | Platform connections, in the backend | MySQL, by resource class (ADR-0031); sign-ins encrypted, key outside the database (guardrail row 4, §3) |
@@ -304,6 +304,7 @@ The open register — distinct from §9's *accepted* trade-offs. Each item names
 
 ## 12. Change log
 
+- **v2.17 (2026-12-02):** implementation started on ADR-0046: the watch list is built in the backend and frontend (E09 Phase 2), not merged.
 - **v2.16 (2026-12-02):** E09 Phase 1: MCP server, agent, authorization server and watch list added throughout as planned (ADR-0039, ADR-0044 to ADR-0047). "Every request carries a Firebase token" now says browser requests (§3 row 2, §5). Registered operations come from more than the web app. First hosted release: free, and not waiting for league integration (§6). Risks and trade-offs added. The owner approved ADR-0044 to ADR-0047 the same day; token forms, lifetimes and key handling are provisional until Phase 6 (access-control spec §0.4).
 - **v2.15 (2026-12-02):** implementation started on ADR-0021 and ADR-0040 to ADR-0043 (accounts and sign-in, built on the `auth` branches, not merged).
 - **v2.14 (2026-12-02):** the owner's account decisions (ADR-0040 to ADR-0043): guardrail row 1, small-at-launch note, decisions table, not-decided list, data ownership, API access rule and pre-deployment list.
