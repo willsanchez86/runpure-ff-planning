@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-02 · **Version:** v1.2 (2026-12-03: logging, §4.5 and §5.7) · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`), not merged; real sign-in not verified (§8).
+**Date:** 2026-12-02 · **Version:** v1.3 (2026-12-03: logging, §4.5 and §5.7; error alert and loading, §5.1, §5.5 and §6) · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`), not merged; real sign-in not verified (§8).
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -26,6 +26,7 @@
 | Owner, 2026-12-02 | Email link: the email is never in the link. The same browser finishes automatically from the saved email; otherwise a screen asks for the email |
 | Owner, 2026-12-02 | The sign-in button is disabled and shows visible progress while the backend works |
 | Owner, 2026-12-03 | Failures are logged as standard practice, so they can be found and reproduced, in production too (§4.5, §5.7) |
+| Owner, 2026-12-03 | A failed sign-in shows an error alert, and loading shows during every ongoing request (§5.1, §6.1). *Proposed details, for review:* an alert in the sign-in box rather than a toast; the wording; the 10-second limit on `me`; the redirect message |
 | Owner, 2026-12-02 | Role-based permissions deferred until before deployment; `is_operator` is not used by this work, so the column stays, always `false` (§3.2) |
 
 ### 0.2 Details approved with this spec (owner, 2026-12-02)
@@ -40,15 +41,13 @@
 
 ### 0.3 Gaps left unfixed (owner, 2026-12-02)
 
-The built code is the approved plan's code. The owner chose to fix none of these.
+The built code is the approved plan's code. The owner chose to fix none of these. On 2026-12-03 the owner asked for an error alert and loading; two rows were removed as fixed by it: a blank page when the server never answers, and no message after a failed Google redirect.
 
 | Section | What the code does |
 |---|---|
-| §2, §6.4 | If the server never answers, the page stays blank. Reloading offline with an expired sign-in can do the same |
 | §4.2 | A server setup problem is answered 401, so the person is signed out |
 | §4.3 | If the account lookup fails, the log can include the uid |
 | §6.5 | Keyboard focus and progress messages are missing on some screens |
-| §6.1 | A failed Google redirect shows no message |
 
 ## 1. Scope
 
@@ -67,7 +66,7 @@ The built code is the approved plan's code. The owner chose to fix none of these
 | Outcome of the call | What happens |
 |---|---|
 | Success | Go to `/players` |
-| Token refused (401) | Sign out, clear cached data, go to `/sign-in` |
+| Token refused (401) | Sign out, clear cached data, go to `/sign-in`, which says why (§6.1) |
 | Still failing after retries, account exists | Go to `/players`; the login is sent again at the next page load |
 | Still failing after retries, no account | "Your account isn't set up yet" (§6.4) |
 | Still failing after retries, backend unreachable | "Couldn't check your account" (§6.4) |
@@ -213,7 +212,7 @@ One JSON line per event through the existing `logEvent` helper. Event names and 
 
 | State | Shown |
 |---|---|
-| Checking | Nothing, as today |
+| Checking | "Loading…" |
 | Signed out | Sign-in screen |
 | Registering (Firebase done, backend call running) | "Signing in…" (§6.1, §6.3) |
 | Ready | The app |
@@ -241,7 +240,7 @@ Retried: network errors, timeouts and 5xx. Not retried: 401 and other 4xx. At mo
 ### 5.5 Clearing data
 
 - Cached data is cleared whenever the Firebase user changes or ends, not only on the Sign out button (ADR-0001).
-- Any 401 from the API signs out and goes to `/sign-in` (foundation spec §5; not built today).
+- Any 401 from the API signs out and goes to `/sign-in`, which says why (§6.1).
 - A 403 `ACCOUNT_REQUIRED` at any time shows §6.4.
 - `GqlError` gains the HTTP status and the error code.
 
@@ -276,12 +275,15 @@ Reuses the existing sign-in panel, buttons, error box and status panel styles an
 └─────────────────────────────────┘
 ```
 
-- Both buttons and the field are disabled while one method is working. The one in use shows the spinner. The footer's "invite only" line is removed.
+- Both buttons and the field are disabled while one method is working. The one in use shows the spinner, from the click until sign-in ends. The footer's "invite only" line is removed.
 - Email checked before sending: "Enter a valid email address."
 
 | Problem | Message |
 |---|---|
 | Google sign-in failed | "Google sign-in didn't finish. Try again." |
+| A failed Google redirect | "Google sign-in didn't finish. Try again." |
+| The API refused the new sign-in (401) | "We couldn't sign you in. Try again." |
+| The API refused someone already signed in (401) | "You've been signed out. Sign in again." |
 | Email couldn't be sent | "We couldn't send the link. Try again." |
 | Daily email limit reached | "We can't send more sign-in emails right now. Use Google, or try again tomorrow." |
 | No connection | "Can't connect. Check your internet and try again." |
@@ -306,6 +308,8 @@ Reuses the existing sign-in panel, buttons, error box and status panel styles an
 | Email doesn't match | "That isn't the email this link was sent to." The field stays |
 | Link old, used or broken | "This link has expired or was already used." Button: "Get a new link" → `/sign-in` |
 | No connection | "Can't connect…" with "Try again" |
+| Link can't be checked | "Can't connect…" with "Try again" |
+| The API refused the sign-in (401) | Goes to `/sign-in`, which says why |
 | Already signed in | Goes to the app |
 
 ### 6.4 After sign-in fails to finish
@@ -314,6 +318,8 @@ Reuses the existing sign-in panel, buttons, error box and status panel styles an
 |---|---|---|
 | No account | "Your account isn't set up yet" / "You're signed in, but we couldn't finish creating your account. No data is shown until it's done." | Try again (with spinner), Sign out |
 | Can't check | "Couldn't check your account" / "The app can't reach the server." | Try again, Sign out |
+
+The account check gives up after 10 seconds, tries once more, then shows "Couldn't check your account".
 
 ### 6.5 Accessibility and layout
 
