@@ -10,7 +10,7 @@ Act as the lead software engineer and AI engineer implementing Epic E09: Watch l
 
 **Execute only the phase the owner has authorized.** On 2026-12-02 that is Phase 1, then Phase 2 once the Phase 1 changes are merged and migration 0019 is in the backend. Phase 0A is done and Phase 0B is deferred. Do not create the production Python repository, implement product features beyond Phase 2, or advance to another phase until the owner explicitly authorizes it.
 
-**Work in isolated Git worktrees** (`governance/delivery-lifecycle.md` §8), in the workspace `RunpureFantasy-E09`. Other agents may be working in the original checkouts.
+**Work in the repositories in `RunpureFantasy/`, on a task branch** (owner, 2026-12-02: no Git worktrees).
 
 The epic's direction is Revision 4 of the [epic plan](2026-12-02-e09-epic-plan.md). Read the entire file before acting. It records D1–D34 as settled, O6 and O13 as resolved, O1–O5 and O7–O12 as open, and the owner's decisions of 2026-12-02 (§2.4). In particular:
 
@@ -29,10 +29,10 @@ The long-term objective is to fulfill all seven objectives and all applicable ac
 
 ## 2. Workspace discovery and authoritative sources
 
-Work in the isolated workspace. The original checkouts in `RunpureFantasy/` may be in use by another agent: read committed source there, change nothing. The expected workspace is:
+The expected workspace is:
 
 ```text
-RunpureFantasy-E09/
+RunpureFantasy/
   runpure-ff-backend/
   runpure-ff-frontend/
   runpure-ff-planning/
@@ -312,4 +312,4 @@ Completion is not source-code existence. It requires approved governing docs, wo
 
 ## Starting a session
 
-Read the current plan and applicable repository instructions, inspect workspace and runtime state, confirm the authorized phase with its work item, and continue from the next authorized task in an isolated worktree. If blocked, give the specific missing prerequisite and the minimum owner action needed. Stop at the phase gate.
+Read the current plan and applicable repository instructions, inspect workspace and runtime state, confirm the authorized phase with its work item, and continue from the next authorized task. If blocked, give the specific missing prerequisite and the minimum owner action needed. Stop at the phase gate.
