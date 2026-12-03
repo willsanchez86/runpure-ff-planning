@@ -2,13 +2,13 @@
 
 **Star players in the app, then ask an AI agent about them or have it change the list with your approval. How often the agent is right is measured on real data and published.**
 
-**Last updated:** 2026-12-02 · requirements WA-01 to WA-14, first-release scope and exclusions approved by the owner; WA-04 moved to the Phase 3 exit. First version the same day (plan Revision 3, 2026-12-01; decisions of 2026-12-02)
+**Last updated:** 2026-12-03 · Phase 3 build state recorded. 2026-12-02: requirements WA-01 to WA-14, first-release scope and exclusions approved by the owner; WA-04 moved to the Phase 3 exit. First version the same day (plan Revision 3, 2026-12-01; decisions of 2026-12-02)
 
 ## At a glance
 
 |  |  |
 | --- | --- |
-| **Status** | **Build** — requirements and scope approved (owner, 2026-12-02). Specs approved the same day, except the access-control production details (provisional until Phase 6) and evaluation Part 2 (not written until after Phase 4). The watch list (Phase 2) is built and automatically verified, not merged or accepted ([build record](../specs/ff-watch-list-spec.md)). Nothing else is implemented, and nothing is deployed. Phase 3 and collecting the Phase 4 traces are authorized (owner, 2026-12-02); Phase 5 is not. Automated feasibility checks passed (Phase 0A); the real Claude sign-in test (Phase 0B) has **not** been run and must pass before Phase 6 |
+| **Status** | **Build** — requirements and scope approved (owner, 2026-12-02). Specs approved the same day, except the access-control production details (provisional until Phase 6) and evaluation Part 2 (not written until after Phase 4). The watch list (Phase 2) is merged and automatically verified, not accepted ([build record](../specs/ff-watch-list-spec.md)). Phase 3 is built in part and not merged; its exit is open ([build record](../specs/ff-mcp-and-agent-spec.md)). Nothing is deployed. Phase 3 and collecting the Phase 4 traces are authorized (owner, 2026-12-02); Phase 5 is not. Automated feasibility checks passed (Phase 0A); the real Claude sign-in test (Phase 0B) has **not** been run and must pass before Phase 6 |
 | **Serves** | Keeping track of players you care about, in the app and through an AI client |
 | **Viewing data** | Needs no league. App: Phase 2. AI clients: Phase 3 locally, Phase 7 hosted |
 | **Making changes** | Your own watch list only. Nothing on any fantasy platform |
@@ -131,8 +131,8 @@ None.
 
 1. **Phase 0A** — automated feasibility checks: done.
 2. **Phase 1** — planning documents: this change.
-3. **Phase 2** — watch list in the backend and frontend. Built 2026-12-02, not merged.
-4. **Phase 3** — the four GraphQL reads, MCP server, agent and traces, local only. WA-04 must pass before it closes. Authorized (owner, 2026-12-02).
+3. **Phase 2** — watch list in the backend and frontend. Built 2026-12-02 and merged.
+4. **Phase 3** — the four GraphQL reads, MCP server, agent and traces, local only. WA-04 must pass before it closes. Authorized (owner, 2026-12-02). Built in part, not merged.
 5. **Phase 4** — observation: 100 traces, the owner labels at least the first 30. Collecting the traces is authorized (owner, 2026-12-02).
 6. **Phase 5** — evaluation design and development baseline.
 7. **Phase 0B** — real Claude sign-in test. Must pass before Phase 6.

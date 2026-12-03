@@ -2,6 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-01 (E09 plan Revision 3: D4–D10, D15, D24, D29, D30, O13) · recorded and text approved 2026-12-02
+**Implementation started:** 2026-12-02
 **Deciders:** William Sanchez
 
 ## Context

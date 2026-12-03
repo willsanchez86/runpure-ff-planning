@@ -10,7 +10,7 @@
 
 |  |  |
 | --- | --- |
-| **Status** | **In use (local)** — spec implemented ([ff-player-explorer-spec](../specs/ff-player-explorer-spec.md)), integration-tested on real data and polished (2026-11-17); running locally daily. The watch list (E09) is in **Verification**: built 2026-12-02, not merged. Hosting: [Overview](00-overview.md); whether the frontend is hosted is open (O11) |
+| **Status** | **In use (local)** — spec implemented ([ff-player-explorer-spec](../specs/ff-player-explorer-spec.md)), integration-tested on real data and polished (2026-11-17); running locally daily. The watch list (E09) is in **Verification**: built and merged 2026-12-02. Hosting: [Overview](00-overview.md); whether the frontend is hosted is open (O11) |
 | **Serves** | Looking up and comparing any player, any time, before or without connecting a league |
 | **Viewing data** | Phase 1: the first feature built, before any league is connected |
 | **Making changes** | Your own watch list (E09). Nothing on any platform |

@@ -2,12 +2,12 @@
 
 **The four GraphQL reads, the seven-tool MCP server, the agent and its traces (E09.5, E09.6, E09.7), and what E09 needs from deployment (E09.9).**
 
-**Date:** 2026-12-02 · **Version:** v1.0 · **Status:** Direction and implementation contract approved (owner, 2026-12-02). Limits marked *provisional* and the points in §0.3 are confirmed in Phase 3. No code exists.
+**Date:** 2026-12-03 · **Version:** v1.1 · **Status:** Direction and implementation contract approved (owner, 2026-12-02). Limits marked *provisional* and the points in §0.3 are confirmed in Phase 3. Built in part, not merged; the Phase 3 exit is open (§11).
 **Implements:** [`prds/feature-watch-list-and-ai-access.md`](../prds/feature-watch-list-and-ai-access.md) WA-04 to WA-09, WA-12, WA-14.
 **Companions:** [watch list](ff-watch-list-spec.md), [access control](ff-mcp-access-control-spec.md), [evaluation](ff-agent-evaluation-spec.md).
 **Code inspected:** backend `7522d79` (2026-12-02).
 
-**Contents:** 0 Decisions · 1 Repository · 2 GraphQL reads · 3 Registered operations · 4 MCP server · 5 Local identity · 6 Agent · 7 Traces · 8 Tests · 9 Deployment requirements · 10 Build order
+**Contents:** 0 Decisions · 1 Repository · 2 GraphQL reads · 3 Registered operations · 4 MCP server · 5 Local identity · 6 Agent · 7 Traces · 8 Tests · 9 Deployment requirements · 10 Build order · 11 Build record
 
 ## 0. Decisions
 
@@ -322,3 +322,36 @@ E08 owns deployment and operations (D33); these are E09's requirements.
 5. Notebook; the local end-to-end checks, including WL-15.
 
 Before the exit demonstration, propose the simplest way to hold the NFL data constant and name its version ([evaluation spec](ff-agent-evaluation-spec.md) §3).
+
+## 11. Build record (2026-12-03)
+
+"In one process" means the real HTTP application and MCP client run in one program with no network port between them. **It does not show that the network path works.**
+
+| # | Result |
+|---|---|
+| MA-1, MA-8 | Pass in one process, against the real backend on real NFL data in an isolated database |
+| MA-2 to MA-5 | Pass in the backend suite (212 of 212) and against independently computed answers on real data (2026-12-02) |
+| MA-6, MA-7 | Pass in one process |
+| MA-9 to MA-14 | Pass in one process, with a scripted model and a stand-in backend |
+| MA-15, MA-16 | Pass. Trace ids match the server's log |
+| MA-17 | Pass. The notebook's code was run; Jupyter itself was not |
+| MA-18 | Pass: backend tests, and five wrong tokens refused by the running backend |
+| MA-19 | Pass in one process |
+| MA-20 (WL-15) | **NOT RUN in the app.** The app's GraphQL path and the server share one list; that check replaced the Firebase token check and used no browser |
+| MA-21 | **NOT RUN.** Needs a Claude API key. A scripted model completed an approved change and a declined one on the real backend |
+
+Python suite: 168 of 168, of which 9 use the real backend.
+
+**Network path: not verified.** Over a loopback port, `server/discover` and `tools/list` replies sent as one JSON body arrived labeled `transfer-encoding: chunked`, with a body that had no chunk framing. A client then waits or fails. It happened on `/mcp-server` and on another path. Replies to `initialize` in the older protocol, and replies in the event-stream format, arrived intact. The cause is not established.
+
+Details settled while building:
+
+- **Injury comparison** uses the player's own team each week. **Depth chart:** `since` starts at 00:00 UTC.
+- **An unclear write (§4.2):** `applied` when the list read back shows the change. `not_applied` when the request was never sent, or the backend answered and the list doesn't show the change. `unknown` when the write could still arrive after the read, or the read failed.
+- **A confirmed write** that the list read back doesn't show is `unknown`.
+- **`watch_list_changes`** holds about 30,000 characters of histories. After that, players are named in `left_out`.
+- **Planned operations (§6.3)** are counted as entries; clearing counts as one. With changes planned, one model call is kept for the closing answer.
+- **The model service isn't called again after a failure.** A repeated call would use tokens the limit can't see.
+- **The list is read once before approval**, so the prompt can name every entry and the result can be compared with it.
+- **The agent refuses a server** that doesn't offer exactly the seven tools.
+- **Server traces** are in `traces/server/`, and hold no arguments or results.
