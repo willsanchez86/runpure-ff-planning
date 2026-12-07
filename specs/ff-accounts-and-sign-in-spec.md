@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-02 · **Version:** v1.1 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`), not merged; real sign-in not verified (§8).
+**Date:** 2026-12-06 · **Version:** v1.2 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`), not merged; real sign-in not verified (§8). v1.2 (2026-12-06), as the owner decided: the local sign-in bypass is removed (§4.4); a server fault in the token check or the account lookup is answered 500, not 401 (§4.2); production refuses to start with the Firebase Auth emulator setting (§4.4); the frontend's sample session is removed (§5.6).
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -26,6 +26,7 @@
 | Owner, 2026-12-02 | Email link: the email is never in the link. The same browser finishes automatically from the saved email; otherwise a screen asks for the email |
 | Owner, 2026-12-02 | The sign-in button is disabled and shows visible progress while the backend works |
 | Owner, 2026-12-02 | Role-based permissions deferred until before deployment; `is_operator` is not used by this work, so the column stays, always `false` (§3.2) |
+| Owner, 2026-12-06 | No local sign-in bypass: `AUTH_MODE=disabled` and the `local-dev` user are removed. A server fault in the token check is answered 500, not 401. Production refuses to start with `FIREBASE_AUTH_EMULATOR_HOST` set (§4.2, §4.4) |
 
 ### 0.2 Details approved with this spec (owner, 2026-12-02)
 
@@ -35,7 +36,7 @@
 | P2 | §5.2 | A page reload is not a new sign-in |
 | P3 | §5.3 | The numbers: 3 retries after 1, 2 and 4 seconds; 10-second timeout |
 | P4 | §2, §6 | Layouts, wording and the route `/sign-in/email`; everyone lands on `/players`, as today |
-| P5 | §4.4 | The local sign-in bypass uses the ID `local-dev`, records nothing and still can't connect a platform |
+| P5 | §4.4 | Withdrawn in v1.2 (owner, 2026-12-06): there is no local sign-in bypass |
 
 ### 0.3 Gaps left unfixed (owner, 2026-12-02)
 
@@ -44,10 +45,11 @@ The built code is the approved plan's code. The owner chose to fix none of these
 | Section | What the code does |
 |---|---|
 | §2, §6.4 | If the server never answers, the page stays blank. Reloading offline with an expired sign-in can do the same |
-| §4.2 | A server setup problem is answered 401, so the person is signed out |
 | §4.3 | If the account lookup fails, the log can include the uid |
 | §6.5 | Keyboard focus and progress messages are missing on some screens |
 | §6.1 | A failed Google redirect shows no message |
+
+v1.2 fixes a gap formerly listed here: a server setup problem was answered 401, so the person was signed out (owner, 2026-12-06; §4.2).
 
 ## 1. Scope
 
@@ -166,6 +168,7 @@ type Mutation {
 | Request | Result |
 |---|---|
 | No token, or an invalid or expired one | 401, as today |
+| The server can't check the token (Firebase setup or internal error) or can't look up the account | 500, logged; the person is not signed out. Exception: firebase-admin reports a failure to fetch Google's public keys as a bad token, so that case is 401 |
 | Valid token, account exists | Runs |
 | Valid token, no account, `signIn` | Runs |
 | Valid token, no account, anything else | 403, code `ACCOUNT_REQUIRED` |
@@ -191,7 +194,8 @@ One transaction:
 
 - `AppUser` becomes `{ id: string; isOperator: boolean }`, with `id` the uid.
 - The platform module uses the new table names and a text user ID. `lockAccountConnections` locks `users` by `user_id`.
-- The check `user.id === 0` becomes a check for the local bypass ID, `local-dev`. `signIn` under the bypass returns that user and writes nothing.
+- No local sign-in bypass (v1.2): every request needs a valid token. `AUTH_MODE` and the `local-dev` user are removed, and services have no check for them; a caller without an account is stopped by the gate (§4.2). Local development signs in through Firebase.
+- In production (`NODE_ENV=production`), the backend refuses to start when `FIREBASE_AUTH_EMULATOR_HOST` is set: with it set, the Admin SDK does not check token signatures.
 - The schema check, the source rules test and the platform tests use the new names. `sql/0002_users.sql` is history and stays as it is.
 - `schema.graphql` is regenerated. The Sleeper operations don't change.
 
@@ -233,9 +237,9 @@ Retried: network errors, timeouts and 5xx. Not retried: 401 and other 4xx. At mo
 - A 403 `ACCOUNT_REQUIRED` at any time shows §6.4.
 - `GqlError` gains the HTTP status and the error code.
 
-### 5.6 Sample mode
+### 5.6 Missing Firebase settings (v1.2)
 
-Unchanged: no Firebase settings means a labelled sample session, and `signIn` in the sample source returns the sample user. The email form is hidden.
+There is no sample session (owner, 2026-12-06). Without the four Firebase settings, the sign-in screen says the build is missing its Firebase settings and offers no way to sign in.
 
 ## 6. Screens
 
@@ -303,7 +307,7 @@ Works at phone width. Every field has a label. Errors use `role="alert"`, progre
 
 1. Firebase console: turn on Google and Email link; keep one account per email; check that `localhost` is an authorized domain.
 2. Frontend `.env.local`: the four public Firebase settings and the API data source.
-3. Backend: the service-account key (the JSON Firebase downloads) in the `FIREBASE_SERVICE_ACCOUNT` setting (owner, 2026-12-02; replaces a key file's path); sign-in bypass off.
+3. Backend: the service-account key (the JSON Firebase downloads) in the `FIREBASE_SERVICE_ACCOUNT` setting (owner, 2026-12-02; replaces a key file's path). Local development needs it too: there is no bypass (v1.2).
 4. Development database: back it up, stop the backend, apply `sql/0019_accounts.sql`.
 
 Spark sends 5 sign-in emails a day, so email-link tests are limited. Automated tests don't use Firebase.
@@ -326,6 +330,8 @@ Spark sends 5 sign-in emails a day, so email-link tests are limited. Automated t
 | A12 | Email link: automatic on the same browser; asks elsewhere; wrong email, old link and daily limit show §6 messages | Frontend tests; one real run of each main path |
 | A13 | Changing user, or a 401, clears cached data | Frontend tests |
 | A14 | Google and email link with the same address reach one account | Real sign-in, recorded by the owner |
+| A15 | A fault in the token check other than a bad token, or a failed account lookup → 500 with a generic body, not 401 (v1.2) | Backend unit test |
+| A16 | No request gets through without a token, in any environment; with `NODE_ENV=production`, startup fails when `FIREBASE_AUTH_EMULATOR_HOST` is set (v1.2) | Backend unit tests |
 
 Existing checks must also pass: backend lint, typecheck, test and audit; frontend format, lint, typecheck, test, build and audit.
 

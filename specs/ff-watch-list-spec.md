@@ -2,7 +2,7 @@
 
 **The watch list in the backend (E09.1) and the Player explorer (E09.2): table, GraphQL operations, stars and the watched-only filter.**
 
-**Date:** 2026-12-02 · **Version:** v1.1 · **Status:** Approved (owner, 2026-12-02). Built 2026-12-02 and merged (§7).
+**Date:** 2026-12-06 · **Version:** v1.2 · **Status:** Approved (owner, 2026-12-02). Built 2026-12-02 and merged (§7). v1.2 (2026-12-06) removes the local sign-in bypass account from §3.2 and WL-8, and the sample-mode list, as the owner decided ([accounts spec](ff-accounts-and-sign-in-spec.md) v1.2).
 **Implements:** [`prds/feature-watch-list-and-ai-access.md`](../prds/feature-watch-list-and-ai-access.md) WA-01 to WA-04; [`prds/feature-player-explorer.md`](../prds/feature-player-explorer.md) (stars, watched-only filter).
 **Builds on:** [player explorer spec](ff-player-explorer-spec.md), [frontend foundation spec](ff-frontend-foundation-spec.md) §5–§6.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -103,7 +103,6 @@ Order: `addedAt`, then `playerId`. The list is capped (§3.3), so it isn't paged
 
 - The account is `ctx.user.id`. No argument carries a user ID.
 - Every statement has `user_id = ?` bound. All values are bound parameters.
-- The local sign-in bypass account (`local-dev`) is refused writes with `ACCOUNT_REQUIRED`, as platform connections do, and reads an empty list.
 
 ### 3.3 Rules
 
@@ -140,7 +139,6 @@ The frontend's operations enter `persisted/frontend.json`; the backend deploys f
 - One `watchList` query through `useGql`, fetched once and updated from each mutation's reply. **A late reply never overwrites newer state:** when changes to different players overlap, an older reply, or a query started before a change, must not undo a newer one. A page refresh fetches again, which is how a change made through the MCP server appears.
 - Cleared when the Firebase user changes or ends (`queryClient.clear()`, [accounts spec](ff-accounts-and-sign-in-spec.md) §5.5), so one account never sees another's list.
 - If the query fails, stars and the filter are disabled with an explanation and a retry. A failed load never looks like an empty list.
-- Sample mode keeps the list in memory, marked as sample.
 
 ### 4.3 Watched-only filter
 
@@ -161,7 +159,7 @@ The frontend's operations enter `persisted/frontend.json`; the backend deploys f
 | WL-5 | Clear empties only the caller's list | Backend integration |
 | WL-6 | Players and team defenses: add, read, remove by the same IDs | Backend integration |
 | WL-7 | SQL-like text as an ID, over-long IDs, 0 and 51 IDs, 501 entries: refused, nothing changed | Negative tests |
-| WL-8 | No token: 401. Token with no account: refused with `ACCOUNT_REQUIRED`. Bypass account: cannot write | Negative tests |
+| WL-8 | No token: 401. Token with no account: refused with `ACCOUNT_REQUIRED` | Negative tests |
 | WL-9 | A hash that isn't registered is refused; the three mutations and the query are registered | Contract test |
 | WL-10 | A re-ingest of players and teams leaves the list intact | Integration |
 | WL-11 | Star persists across reload and on a second session for the same account | Frontend and integration |
