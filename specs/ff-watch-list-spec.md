@@ -2,7 +2,7 @@
 
 **The watch list in the backend (E09.1) and the Player explorer (E09.2): table, GraphQL operations, stars and the watched-only filter.**
 
-**Date:** 2026-12-06 · **Version:** v1.2 · **Status:** Approved (owner, 2026-12-02). Built 2026-12-02 and merged (§7). v1.2 (2026-12-06) removes the local sign-in bypass account from §3.2 and WL-8, and the sample-mode list, as the owner decided ([accounts spec](ff-accounts-and-sign-in-spec.md) v1.2); the text awaits the owner's review.
+**Date:** 2026-12-06 · **Version:** v1.2 · **Status:** Approved (owner, 2026-12-02). Built 2026-12-02 and merged (§7). v1.2 (2026-12-06) removes the local sign-in bypass account from §3.2 and WL-8, and the sample-mode list, as the owner decided ([accounts spec](ff-accounts-and-sign-in-spec.md) v1.2).
 **Implements:** [`prds/feature-watch-list-and-ai-access.md`](../prds/feature-watch-list-and-ai-access.md) WA-01 to WA-04; [`prds/feature-player-explorer.md`](../prds/feature-player-explorer.md) (stars, watched-only filter).
 **Builds on:** [player explorer spec](ff-player-explorer-spec.md), [frontend foundation spec](ff-frontend-foundation-spec.md) §5–§6.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).

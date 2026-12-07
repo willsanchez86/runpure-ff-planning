@@ -2,7 +2,7 @@
 
 **Next.js app shell, repo architecture, configuration and build for `runpure-ff-frontend`.**
 
-**Date:** 2026-11-16 · **Version:** v1.1 · **Status:** Draft for owner review. No code exists yet; nothing here is implemented. v1.1 (2026-12-06), as the owner decided: the sample data source, `NEXT_PUBLIC_DATA_SOURCE` and the sample generator are removed; the frontend computes the current season (§6.4). The v1.1 text awaits the owner's review.
+**Date:** 2026-12-06 · **Version:** v1.1 · **Status:** Draft for owner review. No code exists yet; nothing here is implemented. v1.1 (2026-12-06), as the owner decided: the sample data source, `NEXT_PUBLIC_DATA_SOURCE` and the sample generator are removed; the frontend computes the current season (§6.4).
 **Companion to:** [`prds/00-overview.md`](../prds/00-overview.md), [`design/interface-design-brief.md`](../design/interface-design-brief.md), [`design/design-language.md`](../design/design-language.md).
 **Siblings (the screens):** `specs/ff-player-explorer-spec.md` and `specs/ff-nfl-scores-and-schedule-spec.md` (written with this spec); each covers one feature PRD and builds on this foundation.
 **Reference implementation:** the Phase 1 prototype at [`prototypes/phase1/`](../prototypes/phase1/) — the behavior source of truth per the brief. Divergences from it are listed in §14.

@@ -2,7 +2,7 @@
 
 **The four GraphQL reads, the seven-tool MCP server, the agent and its traces (E09.5, E09.6, E09.7), and what E09 needs from deployment (E09.9).**
 
-**Date:** 2026-12-03 · **Version:** v1.2 · **Status:** Direction and implementation contract approved (owner, 2026-12-02). Limits marked *provisional* and the points in §0.3 are confirmed in Phase 3. Built in part, not merged; the Phase 3 exit is open (§11). v1.2: fixes 1–4 approved by the owner (2026-12-03): failure reports, approval recheck, budgets, replies over a port. v1.3 (2026-12-06): §5 notes that `AUTH_MODE=disabled` is removed (accounts spec v1.2); the text awaits the owner's review.
+**Date:** 2026-12-06 · **Version:** v1.3 · **Status:** Direction and implementation contract approved (owner, 2026-12-02). Limits marked *provisional* and the points in §0.3 are confirmed in Phase 3. Built in part, not merged; the Phase 3 exit is open (§11). v1.2: fixes 1–4 approved by the owner (2026-12-03): failure reports, approval recheck, budgets, replies over a port. v1.3 (2026-12-06): §5 notes that `AUTH_MODE=disabled` is removed (accounts spec v1.2).
 **Implements:** [`prds/feature-watch-list-and-ai-access.md`](../prds/feature-watch-list-and-ai-access.md) WA-04 to WA-09, WA-12, WA-14.
 **Companions:** [watch list](ff-watch-list-spec.md), [access control](ff-mcp-access-control-spec.md), [evaluation](ff-agent-evaluation-spec.md).
 **Code inspected:** backend `7522d79` (2026-12-02).
