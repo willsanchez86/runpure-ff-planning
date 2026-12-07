@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-06 · **Version:** v1.2 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`), not merged; real sign-in not verified (§8). v1.2 (2026-12-06), as the owner decided: the local sign-in bypass is removed (§4.4); a server fault in the token check or the account lookup is answered 500, not 401 (§4.2); production refuses to start with the Firebase Auth emulator setting (§4.4). The v1.2 text awaits the owner's review.
+**Date:** 2026-12-06 · **Version:** v1.2 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`), not merged; real sign-in not verified (§8). v1.2 (2026-12-06), as the owner decided: the local sign-in bypass is removed (§4.4); a server fault in the token check or the account lookup is answered 500, not 401 (§4.2); production refuses to start with the Firebase Auth emulator setting (§4.4); the frontend's sample session is removed (§5.6). The v1.2 text awaits the owner's review.
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -237,9 +237,9 @@ Retried: network errors, timeouts and 5xx. Not retried: 401 and other 4xx. At mo
 - A 403 `ACCOUNT_REQUIRED` at any time shows §6.4.
 - `GqlError` gains the HTTP status and the error code.
 
-### 5.6 Sample mode
+### 5.6 Missing Firebase settings (v1.2)
 
-Unchanged: no Firebase settings means a labelled sample session, and `signIn` in the sample source returns the sample user. The email form is hidden.
+There is no sample session (owner, 2026-12-06). Without the four Firebase settings, the sign-in screen says the build is missing its Firebase settings and offers no way to sign in.
 
 ## 6. Screens
 

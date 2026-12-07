@@ -2,7 +2,7 @@
 
 **Next.js app shell, repo architecture, configuration and build for `runpure-ff-frontend`.**
 
-**Date:** 2026-11-16 · **Version:** v1.0 · **Status:** Draft for owner review. No code exists yet; nothing here is implemented.
+**Date:** 2026-11-16 · **Version:** v1.1 · **Status:** Draft for owner review. No code exists yet; nothing here is implemented. v1.1 (2026-12-06), as the owner decided: the sample data source, `NEXT_PUBLIC_DATA_SOURCE` and the sample generator are removed; the frontend computes the current season (§6.4). The v1.1 text awaits the owner's review.
 **Companion to:** [`prds/00-overview.md`](../prds/00-overview.md), [`design/interface-design-brief.md`](../design/interface-design-brief.md), [`design/design-language.md`](../design/design-language.md).
 **Siblings (the screens):** `specs/ff-player-explorer-spec.md` and `specs/ff-nfl-scores-and-schedule-spec.md` (written with this spec); each covers one feature PRD and builds on this foundation.
 **Reference implementation:** the Phase 1 prototype at [`prototypes/phase1/`](../prototypes/phase1/) — the behavior source of truth per the brief. Divergences from it are listed in §14.
@@ -31,7 +31,7 @@ Decided by the owner during frontend planning. F3, F5 and F6 are construction-te
 | ID | Section | Decision |
 |---|---|---|
 | F1 | — | Frontend specs are split per PRD: this foundation spec plus one spec per feature PRD (Player explorer; NFL scores and schedule) |
-| F2 | §6.4, §7 | The frontend specs define the GraphQL contract additions the screens need; the backend implements them. Until they land, screens build against a sample data source behind the data-layer interface |
+| F2 | §6.4, §7 | The frontend specs define the GraphQL contract additions the screens need; the backend implements them. Until they land, screens build against a sample data source behind the data-layer interface. *They have landed; the sample source is removed (owner, 2026-12-06, v1.1)* |
 | F3 | §9 | Styling is CSS Modules per component over the shared [`design/tokens.css`](../design/tokens.css) custom properties. No styling framework. Recorded in [ADR-0018](../design/decisions/ADR-0018-style-the-frontend-with-css-modules-over-the-shared-design-tokens.md) |
 | F4 | §5 | Sign-in is **Google only** in Phase 1. The prototype's email/password form and Apple button are not built. *Revised (owner, 2026-11-17, ADR-0021): passwordless email link is added alongside Google at the auth milestone; passwords and the Apple button stay out* |
 | F5 | §6 | The GraphQL **request layer is hand-written**: fetch + Firebase token + persisted-operation hash. **Caching is TanStack Query** (revised by the owner 2026-11-16 after a cited review). No GraphQL client library (no Apollo Client, no urql) — a normalized cache is not needed by read-only screens. Recorded in [ADR-0019](../design/decisions/ADR-0019-call-the-graphql-api-through-a-hand-written-request-layer-with-tanstack-query-for-caching.md) |
@@ -50,7 +50,7 @@ Not yet decided. Accepting this spec accepts these unless the owner changes them
 | P3 | §1, §2 | No Next.js API routes, server actions, middleware data path or server-side data fetching. The Express API is the only backend (keeps ADR-0014's single data path) |
 | P4 | §9 | `tokens.css` is consumed as a verbatim copy in the frontend repo with a provenance header; CI fails if it drifts from the planning repo's file (same pattern as the persisted-documents file crossing repos, ADR-0016) |
 | P5 | §6.2 | Contract mechanics: `npm run schema:pull` copies the backend's committed `schema.graphql` into this repo; GraphQL Code Generator (client preset) generates types and the persisted-documents manifest; `npm run persisted:copy` writes it to the backend's `persisted/frontend.json` in the same change set |
-| P6 | §6.4 | The sample data source is a one-time port of the prototype's generator (`data.js`) emitting contract-shaped data, selected by build-time env `NEXT_PUBLIC_DATA_SOURCE=sample\|api`. It stays in the repo as a dev/demo mode after the API lands |
+| P6 | §6.4 | Withdrawn in v1.1 (owner, 2026-12-06): no sample data source and no `NEXT_PUBLIC_DATA_SOURCE`; the app always uses the API |
 | P7 | §12 | Tests with Vitest + React Testing Library. Playwright smoke tests are deferred until the real API exists (pre-deploy, with the MTDP) |
 | P8 | §10 | The prototype's "Preview state" switcher is a prototype artifact and is not shipped. Each state is reachable through its real trigger and covered by tests |
 
@@ -175,7 +175,7 @@ Composability rule: `features/*` may import from `components/`, `lib/` and `styl
 | Server-data caching | TanStack Query (`@tanstack/react-query`) | F5 (revised); the accepted standard for React server-state caching |
 | Runtime dependencies beyond these | **None** — no GraphQL client, no table, no chart, no CSS framework (F3, F5, F6; charts are hand-rolled SVG as in the prototype) | Owner's dependency bar |
 
-**Environment** (all build-time public; no secrets): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_FIREBASE_*` (apiKey, authDomain, projectId, appId), `NEXT_PUBLIC_DATA_SOURCE=sample|api` (P6). `.env.example` committed.
+**Environment** (all build-time public; no secrets): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_FIREBASE_*` (apiKey, authDomain, projectId, appId). All five are required (v1.1). `.env.example` committed.
 
 **Scripts:** `dev`, `build` (runs codegen first), `start`, `typecheck`, `lint`, `format` / `format:check`, `test`, `schema:pull`, `codegen`, `persisted:copy` (P5), `prepare` (hooks path, as the backend does).
 
@@ -217,9 +217,11 @@ Caching, request deduplication, retries and garbage collection belong to **TanSt
 - **Sign-out, and any change of signed-in user, calls `queryClient.clear()`**: a second account in the same browser must never see the first account's data (ADR-0001).
 - Later phases change configuration, not architecture: league data and live polling are `staleTime`/`refetchInterval` settings on their own queries. *Updated 2026-12-01 (owner, [ADR-0032](../design/decisions/ADR-0032-refresh-league-data-on-request-with-a-blocking-refresh-and-per-resource-freshness-limits.md)):* league queries refetch on sign-in or re-authentication, browser refresh, page navigation, league selection, window focus (`refetchOnWindowFocus: true` on league queries only) and an explicit refresh; no `refetchInterval`. Freshness limits are enforced by the backend, which reports freshness on every league object ([Platform connections spec](ff-platform-integration-spec.md)). The earlier 15-minute league target is replaced for the Sleeper slice.
 
-### 6.4 Sample source (F2, P6)
+### 6.4 Data source and current season (v1.1)
 
-`lib/api` exports a `DataSource` interface; `apiSource` implements it over §6.1, `sampleSource` over a port of the prototype's deterministic generator emitting the same contract shapes. `NEXT_PUBLIC_DATA_SOURCE` picks one at build time. Screens cannot tell them apart — which is the point: screens are built and reviewed before the backend fields exist.
+`lib/api` exports a `DataSource` interface, implemented only by `apiSource` over §6.1. There is no sample source (owner, 2026-12-06).
+
+The current season is computed in the frontend with the backend's rule (ETL spec D6): from the Wednesday after Labor Day (the first Monday of September), in `America/New_York`, it is this year; before that, last year. The seasons a screen can open run from 2022 (ADR-0006) to the current season. The backend's `CURRENT_SEASON` override does not reach the frontend.
 
 ### 6.5 Errors
 
@@ -305,7 +307,7 @@ CI gates are §4's workflows; `verify` and `security-baseline` are required chec
 4. **Scoring engine** + golden tests.
 5. **Player explorer** (sibling spec) on the sample source.
 6. **NFL scores and schedule** (sibling spec) on the sample source.
-7. **Contract cut-over:** backend fields land (§7 + sibling specs) → `apiSource`, settings server sync, freshness wired; sample kept as dev mode.
+7. **Contract cut-over:** backend fields land (§7 + sibling specs) → `apiSource`, settings server sync, freshness wired; sample kept as dev mode (removed in v1.1).
 8. **Pre-deploy:** Playwright smoke, MTDP, hosting decision.
 
 Steps 1–6 need no backend work at all (F2). Step 7 is the only cross-repo coupling.
