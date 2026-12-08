@@ -8,5 +8,6 @@
 6. Never commit with `--no-verify`. Never push to `main`; open a pull request.
 7. Follow `governance/delivery-lifecycle.md` (owner-approved 2026-11-19): its applicable stages, gates, handoffs and verification/reconciliation checks apply to each change. It governs the workflow, never overrides the suite's authority rules.
 8. Follow `governance/work-tracking-and-completion.md` (owner-approved 2026-11-19): keep work items, blockers, handoffs and closure evidence current in the designated tracker — GitHub Issues in this repository (owner, 2026-11-19). Tracker status is never approval.
+9. Work in the main checkout. Never create a Git worktree unless the owner asks (owner, 2026-12-07).
 
 Details: `governance/documentation-suite.md`, `governance/templates.md` §1, `governance/delivery-lifecycle.md`, `governance/work-tracking-and-completion.md`.

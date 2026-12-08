@@ -31,6 +31,7 @@
 ## Intermediate — contract cut-over (foundation §13 step 7)
 
 - [x] `[CRITICAL]` **Backend fields** (player spec §9, NFL spec §6, foundation §7): `players`, `teams`, `statLines` (per-position interface, 5,000-row page cap), `teamWeekStats`, `games`, `dataFreshness`, `mySettings`/`saveSettings` + `user_settings` table in `sql/` — in progress on `feat/player-read-api-contract`
+  - *Correction (2026-12-07): ticked in error. `teamWeekStats`, `mySettings`/`saveSettings` and `user_settings` were not built; the backend dropped `teamWeekStats` and deferred settings (backend `docs/api-contract/02-field-mapping.md`, deviations 1–2). The frontend cut-over's "settings server sync" below was not done either: settings stay in localStorage.*
 - [x] `[CRITICAL]` Backend persisted-store: strip the manifest's `sha256:` prefix when loading `frontend.json`
 - [x] `[CRITICAL]` Real data locally: run the 2022–2026 backfill + daily ingest into MySQL
 - [x] `[CRITICAL]` Frontend cut-over: real `.graphql` operations → `schema:pull` → codegen → `persisted:copy`; implement `apiSource`; settings server sync; `NEXT_PUBLIC_DATA_SOURCE=api`

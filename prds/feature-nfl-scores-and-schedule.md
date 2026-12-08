@@ -4,7 +4,7 @@
 
 **Created:** 2026-11-15 · **Owner:** William Sanchez
 
-**Last updated:** 2026-11-16 — reconciled to the frontend implementation spec ([`specs/ff-nfl-scores-and-schedule-spec.md`](../specs/ff-nfl-scores-and-schedule-spec.md), owner decisions NS1–NS3): the screen opens on the regular season at the current week, preseason only on request (open question answered); rest days and the division-game marker ship in Phase 1. Earlier 2026-11-15 — written during the prototype→PRD reconciliation; the owed PRD section the [interface design brief](../design/interface-design-brief.md) flagged. The Phase 1 prototype at [`../prototypes/phase1/`](../prototypes/phase1/) is the reference implementation.
+**Last updated:** 2026-12-07 — no preseason: nflverse schedules carry no preseason games, so the screen covers the regular season and postseason (owner; spec v1.1). Earlier 2026-11-16 — reconciled to the frontend implementation spec ([`specs/ff-nfl-scores-and-schedule-spec.md`](../specs/ff-nfl-scores-and-schedule-spec.md), owner decisions NS1–NS3): the screen opens on the regular season at the current week, preseason only on request (open question answered); rest days and the division-game marker ship in Phase 1. Earlier 2026-11-15 — written during the prototype→PRD reconciliation; the owed PRD section the [interface design brief](../design/interface-design-brief.md) flagged. The Phase 1 prototype at [`../prototypes/phase1/`](../prototypes/phase1/) is the reference implementation.
 
 ## At a glance
 
@@ -25,7 +25,7 @@ Without a connected league, you still want the week at a glance: who plays whom,
 
 | Goal | Target |
 | --- | --- |
-| Every game of the selected week listed | All of them, for preseason, regular season and postseason |
+| Every game of the selected week listed | All of them, for the regular season and postseason |
 | Final scores after game nights | Loaded by the 06:00 Eastern daily run, once nflverse has published them |
 | Reading a game's detail | One click on the game opens stadium, roof, surface, weather, line and starters |
 | Getting from a game to its players | One click on a team code filters the Player list to that team |
@@ -52,7 +52,7 @@ Without a connected league, you still want the week at a glance: who plays whom,
 
 | Requirement | Done when |
 | --- | --- |
-| **Week picker** across preseason, regular season and postseason | Picking a week lists that week's games |
+| **Week picker** across the regular season and postseason | Picking a week lists that week's games |
 | **Game list**: away and home team, kickoff day and time, final score with overtime marked, and the teams on bye that week | Scores appear once played; unplayed games show kickoff only; byes are listed |
 | **Game detail** on a game: stadium, roof, surface, temperature, wind, betting line and total, starting QBs, head coaches | Opening a game shows every detail the feed carries; missing values read as gaps, never zeros |
 | **Team → Player list**: a team code filters the Player list to that team | Clicking a team code opens the Player list already filtered |
@@ -86,7 +86,7 @@ Without a connected league, you still want the week at a glance: who plays whom,
 | Question | Blocks building? | Who answers | Status |
 | --- | --- | --- | --- |
 | How soon after each game do final scores become final in nflverse? | No, answer during build | Engineering | Open (shared with the Player explorer) |
-| Should preseason be shown by default, or only on request? Answered (owner, 2026-11-16; spec NS1): only on request — the screen opens on the regular season at the current week, then the postseason once it starts | No, answer during build | You | Answered |
+| Should preseason be shown by default, or only on request? Answered (owner, 2026-11-16; spec NS1): only on request — the screen opens on the regular season at the current week, then the postseason once it starts. No longer applies (owner, 2026-12-07): nflverse has no preseason games, so there is no preseason to show | No, answer during build | You | Answered |
 
 ## Build order
 

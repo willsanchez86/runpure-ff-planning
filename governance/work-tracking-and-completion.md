@@ -57,6 +57,8 @@ At each applicable lifecycle handoff, the responsible contributor:
 
 Before declaring a milestone, feature, or release complete, review the remaining-work view against its approved scope and Must-have acceptance evidence. Every requirement must be satisfied or have a visible, explicitly authorized disposition under existing policy; no failed Must-have may be waived for production deployment. Record known limitations, release follow-ups, and unresolved deferred items without claiming the entire backlog is complete.
 
+Review the Project Status section of this repository's README whenever a milestone closes, a material capability is implemented or verified, a significant limitation is discovered or resolved, or deployment or release status changes.
+
 ## 6. Review and maintenance
 
 Review active items at meaningful handoffs and before an acceptance or release decision; periodically revisit blocked and deferred items. Use lightweight saved filters or a dashboard rather than a second manually maintained spreadsheet. Watch for orphaned requirements without tasks or tests, tasks without approved source requirements, unowned blockers, stale status, and “Done” items missing evidence; route corrections to the authoritative source.
