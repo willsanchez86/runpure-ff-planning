@@ -1,6 +1,6 @@
 # Accounts and Sign-in — Implementation Plan
 
-**Date:** 2026-12-02 · **Status:** Approved (owner, 2026-12-02), with [the spec](ff-accounts-and-sign-in-spec.md) it builds. Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`): exactly the code below, except that since 2026-12-02 (owner) the Firebase key comes from `FIREBASE_SERVICE_ACCOUNT` instead of a key file's path. Not merged. Section V and the browser check (F7 step 3) are not done.
+**Date:** 2026-12-02 · **Status:** Approved (owner, 2026-12-02), with [the spec](ff-accounts-and-sign-in-spec.md) it builds. Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`) and merged (backend PR #11, frontend PR #2). **This plan is a record of that build, not of the current code.** Later changes the code below doesn't show: since 2026-12-02 (owner) the Firebase key comes from `FIREBASE_SERVICE_ACCOUNT` instead of a key file's path; since spec v1.2 (owner, 2026-12-06) `AUTH_MODE`, `LOCAL_DEV_USER` and the frontend's sample session are removed, and server faults in the token check answer 500. Where this plan and the spec differ, the spec wins. Section V and the browser check (F7 step 3) are not done.
 **Branch:** `auth` in each repo · **Acceptance:** A1–A14, spec §8.
 
 **This code has been run.** On 2026-12-02 it was built in throwaway copies of backend `7522d79` and frontend `6cd2e23`, outside the repos.

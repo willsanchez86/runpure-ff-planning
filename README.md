@@ -1,6 +1,28 @@
 # Runpure FF — planning
 
+![Status](https://img.shields.io/badge/Status-Active%20Development-blue)
+
 Every planning document for Runpure FF (Fantasy Workbench): PRDs, system design, architecture decisions, implementation specs, research, templates and the rules that govern them. This repository is each document's only home. Code lives in separate repositories (`runpure-ff-backend`, `runpure-ff-frontend`, and from E09 Phase 3 `runpure-ff-ai-mcp`; ADR-0008, which still holds after its 2026-11-27 revision).
+
+## Project Status
+
+**Active Development**
+
+This repository holds the requirements, architecture decisions and specifications for a fantasy football product: a web app, a data pipeline and API, and an MCP server with an AI agent. Some of the documented capabilities are built; others are still planned.
+
+### Current Capabilities
+
+- Product requirements for player research, NFL scores and schedules, watch lists and AI access, connected leagues, lineups, trades, projections and weekly review.
+- 47 accepted architecture decision records, with a decision log and a system design.
+- Implementation specifications for the data pipeline, web app, accounts, league platforms, watch list, MCP server and agent.
+- An interface design brief, design language and design tokens, with prototypes on sample data.
+- Governance procedures for document authority, delivery and work tracking, with automated document checks.
+
+### Verification and Development
+
+Automated checks compare decision records with the decision log, check references between documents, and protect decision records whose implementation has started from being rewritten. They are configured to run on every pull request and cover the documents, not the product. Product test results and their limits are recorded in the specifications, including those for the [watch list](specs/ff-watch-list-spec.md) and the [MCP server and agent](specs/ff-mcp-and-agent-spec.md).
+
+Ongoing and planned work covers agent evaluation, sign-in and access control for AI clients, hosted deployment, connected leagues and projections. The test and deployment plan is not written, and nothing is deployed.
 
 ## Contents
 

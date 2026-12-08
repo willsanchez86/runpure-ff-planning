@@ -2,7 +2,7 @@
 
 **Loads nflverse's NFL data into MySQL tables that the Phase 1 screens read, keeps them current, and can rebuild every table from the source with one command.**
 
-**Last updated:** 2026-11-27 · spec v2.30: the decisions below marked "not built" are built and tested on the backend branch `schema-review-build`, not yet merged or applied to the live database. spec v2.29: every table loaded by upsert, with a quarterly reconciliation of rows nflverse removed (ADR-0028); `created_at`/`updated_at` on every table (ADR-0029); play-by-play and depth charts recorded from 2026 on, every season kept (ADR-0013 corrected); not built. spec v2.28: `play` keeps its numbered player columns, each player column with a foreign key; no `play_participant` table (ADR-0027 revised; not built). spec v2.27: the schema principles review's decisions (review D1–D8; not built): foreign keys on every player and game reference; provider IDs in `player_source` / `game_source`; unidentifiable players loaded with an empty reference and counted, roster rows for players missing from `players.csv` excluded; lookup tables `stadium`, `position_group`, `position`; descriptor columns off fact rows; past-season files version-checked every run; failed publishing transactions retried in the run. spec v2.25: descriptor columns off fact rows; no row-hash detection (owner; not built yet). spec v2.24: `player` and `game` load by upsert and keep rows absent from later files (owner; ADR-0006; not built yet); schema principles review filed (decision-log item 16). spec v2.23: transient request failures retried within the run (owner, 2026-11-24; not built yet). Earlier 2026-11-23 · spec v2.21: unbuilt checks and fallback marked (spec §4.2, §8); overlapping runs no longer prevented; expected to be safe, not yet tested (ADR-0006). Earlier 2026-11-18 · consensus-rankings Later item dropped (owner: no third-party projection data; Q11 closed); governance correction: D10 and D12, closed on Claude's recommendation without explicit approval, ratified by the owner (statuses below). Earlier 2026-11-10 · Technical PRD, draft v2.2 · Owner: William Sanchez · v2.2: history starts in 2022 (ADR-0006, owner, 2026-11-10); build order matches the updated backend setup script. v2.1: moved from the online PRD doc; run history exposed through GraphQL (ADR-0017).
+**Last updated:** 2026-12-07 · spec v2.31: the schema principles review work is built and merged (backend PR #6, 2026-11-28); "not built" flags cleared except the content-hash fallback when no `ETag` is returned, the `Retry-After` wait on HTTP 429, and the odd-value and stale-data warnings. Earlier 2026-11-27 · spec v2.30: the decisions below marked "not built" are built and tested on the backend branch `schema-review-build`, not yet merged or applied to the live database. spec v2.29: every table loaded by upsert, with a quarterly reconciliation of rows nflverse removed (ADR-0028); `created_at`/`updated_at` on every table (ADR-0029); play-by-play and depth charts recorded from 2026 on, every season kept (ADR-0013 corrected); not built. spec v2.28: `play` keeps its numbered player columns, each player column with a foreign key; no `play_participant` table (ADR-0027 revised; not built). spec v2.27: the schema principles review's decisions (review D1–D8; not built): foreign keys on every player and game reference; provider IDs in `player_source` / `game_source`; unidentifiable players loaded with an empty reference and counted, roster rows for players missing from `players.csv` excluded; lookup tables `stadium`, `position_group`, `position`; descriptor columns off fact rows; past-season files version-checked every run; failed publishing transactions retried in the run. spec v2.25: descriptor columns off fact rows; no row-hash detection (owner; not built yet). spec v2.24: `player` and `game` load by upsert and keep rows absent from later files (owner; ADR-0006; not built yet); schema principles review filed (decision-log item 16). spec v2.23: transient request failures retried within the run (owner, 2026-11-24; not built yet). Earlier 2026-11-23 · spec v2.21: unbuilt checks and fallback marked (spec §4.2, §8); overlapping runs no longer prevented; expected to be safe, not yet tested (ADR-0006). Earlier 2026-11-18 · consensus-rankings Later item dropped (owner: no third-party projection data; Q11 closed); governance correction: D10 and D12, closed on Claude's recommendation without explicit approval, ratified by the owner (statuses below). Earlier 2026-11-10 · Technical PRD, draft v2.2 · Owner: William Sanchez · v2.2: history starts in 2022 (ADR-0006, owner, 2026-11-10); build order matches the updated backend setup script. v2.1: moved from the online PRD doc; run history exposed through GraphQL (ADR-0017).
 
 Its implementation spec is [`specs/ff-data-etl-storage-spec.md`](../specs/ff-data-etl-storage-spec.md), and the decisions behind it are ADR-0001 to ADR-0013 and ADR-0022 to ADR-0029 ([decision log](../design/architecture-decisions.md)). The API that reads its tables is GraphQL ([ADR-0017](../design/decisions/ADR-0017-use-graphql-for-the-backend-api.md)).
 
@@ -57,7 +57,7 @@ If this layer is wrong, every screen above it is silently wrong. It also has to 
 | Goal | Target |
 | --- | --- |
 | Full backfill, 2022–2026, with one command | Completes; resumes where it stopped; every piece recorded in the ledger |
-| Scheduled runs | Load the current season's files and the single-file datasets, and version-check every past-season file, reloading it when changed (spec v2.27; not built); unchanged files are skipped; every load is an upsert, and rows nflverse removed are deleted by a reconciliation run on Jan 1, Apr 1, Jul 1 and Oct 1 (ADR-0028; not built) |
+| Scheduled runs | Load the current season's files and the single-file datasets, and version-check every past-season file, reloading it when changed (spec v2.27); unchanged files are skipped; every load is an upsert, and rows nflverse removed are deleted by a reconciliation run on Jan 1, Apr 1, Jul 1 and Oct 1 (ADR-0028) |
 | Freshness | Player list and stats no more than 24 hours old in season |
 | Safe re-runs | Loading the same piece twice gives identical tables; a run killed midway leaves the previous data intact |
 | Rebuild | Every table can be rebuilt by running the backfill again |
@@ -90,11 +90,11 @@ If this layer is wrong, every screen above it is silently wrong. It also has to 
 | --- | --- |
 | Every Phase 1 dataset loaded into its table (spec §7.2) | For each dataset: header read, table created, columns mapped, first load passes |
 | Backfill command | `npm run backfill -- --from 2022 --to 2026` loads every piece; a stopped backfill resumes |
-| Scheduled runs inside the Express backend's always-on process (ADR-0008) | Each run loads the current season's files and the single files, and version-checks past-season files (not built); a file whose published version hasn't changed is skipped |
-| Ledger and run history | One ledger row per dataset × season; no run lock; a failed publishing transaction is retried up to 2 more times in the run, each attempt logged (not built); every run is recorded |
+| Scheduled runs inside the Express backend's always-on process (ADR-0008) | Each run loads the current season's files and the single files, and version-checks past-season files; a file whose published version hasn't changed is skipped |
+| Ledger and run history | One ledger row per dataset × season; no run lock; a failed publishing transaction is retried up to 2 more times in the run, each attempt logged; every run is recorded |
 | Staging, then swap | A piece's rows are replaced in one transaction; a crash leaves the live table untouched |
 | Missing is never zero | Empty fields load as NULL; a stat that doesn't apply stays NULL |
-| Checks before a piece is marked loaded | A bad header, a repeated or empty key, a sharp drop in row count, or a team code with no row in `team` blocks the load; orphan player and game IDs, odd values and stale data only warn today (spec §8). Decided, not built: player and game references block through foreign keys; unidentifiable snap and depth-chart rows load with an empty reference and are counted; roster rows for players missing from `players.csv` are excluded and counted (the odd-value and stale-data warnings are not built yet either) |
+| Checks before a piece is marked loaded | A bad header, a repeated or empty key, a sharp drop in row count, or a team code with no row in `team` blocks the load; player and game references block through foreign keys; unidentifiable snap and depth-chart rows load with an empty reference and are counted; roster rows for players missing from `players.csv` are excluded and counted (spec §8). Odd values and stale data are to warn; those warnings are not built yet |
 
 ## Should have soon after
 
@@ -113,7 +113,7 @@ None. Monitoring and alerting get their own PRD in a later phase (decision log, 
 
 | Output | Contents |
 | --- | --- |
-| Entity tables | `player`, `game`, `team`; decided, not built: `stadium`, lookups `source`, `position_group`, `position`, and mapping tables `player_source`, `game_source` |
+| Entity tables | `player`, `game`, `team`, `stadium`; lookups `source`, `position_group`, `position`, and mapping tables `player_source`, `game_source` |
 | Fact tables | `player_week_stat`, `team_week_stat`, `roster`, `injury_report`, `snap_count`; `depth_chart` and `play` from 2026 on |
 | Bookkeeping | `ingest_ledger` and `job_run`, exposed to operator accounts as the GraphQL fields `ingestLedger` and `pipelineRuns` (ADR-0017) |
 
@@ -125,10 +125,10 @@ Freezing these table contracts is what lets the API and screens build against th
 | --- | --- |
 | A load leaves partial data | Staging, then one transaction; a piece is marked loaded only after its checks pass |
 | nflverse changes a file's columns (injuries did in 2025) | Each file's header is read before mapping; a dataset without a mapping is skipped and reported |
-| A momentary network or server fault during a download | Retried within the run: up to 3 attempts with backoff for network errors, 5xx and 429; other 4xx fail at once. Not built yet (spec §4.2) |
+| A momentary network or server fault during a download | Retried within the run: up to 3 attempts with backoff for network errors, 5xx and 429; other 4xx fail at once (spec §4.2) |
 | GitHub's download host may not return version headers | Fall back to the file size plus a content hash recorded in the ledger. Not built: without an `ETag` the file reloads every run (spec §4.2) |
 | Jobs share the API's single Node process | Files are streamed and inserted in batches (ADR-0008) |
-| Snap counts identify players by Pro Football Reference ID | 99.91% of rows map to a player through the player's PFR ID (`player.pfr_id` today; `player_source` once built); the rest load with an empty player reference and are counted |
+| Snap counts identify players by Pro Football Reference ID | 99.91% of rows map to a player through the player's PFR ID in `player_source`; the rest load with an empty player reference and are counted |
 | Two runs overlap and an older copy of a file commits last | Accepted risk (owner, 2026-11-25): the next run sees the changed version and reloads it; no lock, no version check before publishing (spec §5.3) |
 | A rebuild returns today's published data, not an earlier copy | Accepted: nflverse corrects and republishes its files |
 | Point-in-time data that isn't captured is gone | The archiver isn't in Phase 1; nflverse's dated depth charts since 2025 cover part of it |
@@ -138,7 +138,7 @@ Freezing these table contracts is what lets the API and screens build against th
 | Measure | When it shows | Target |
 | --- | --- | --- |
 | Age of the player list and stats | Each run (`job_run`, ledger) | Never more than 24 hours old in season |
-| Scheduled runs that finish without a failed piece | Each run (`job_run`) | Every run; a failed publishing transaction is retried up to 2 more times in the run (not built), and a piece still failing is retried on the next run |
+| Scheduled runs that finish without a failed piece | Each run (`job_run`) | Every run; a failed publishing transaction is retried up to 2 more times in the run, and a piece still failing is retried on the next run |
 | Backfill completeness | After the backfill | One `loaded` ledger row per dataset × season |
 
 *Targets: **Owner-approved** (the owner's D6/D7 decisions and the baselined PRD) · **Uncalibrated** — no formal measurements recorded; methods and observation windows are defined at calibration. The ledger and `job_run` instrument these, but instrumentation is not calibration.*

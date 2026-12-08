@@ -2,7 +2,9 @@
 
 **The NFL screen: every game by week with final scores, byes and game detail, and the one-click jump from a team to its players.**
 
-**Date:** 2026-11-16 · **Version:** v1.0 · **Status:** Implemented (frontend `features/nfl/`, 2026-11-17). Built directly against the live contract — the cut-over (foundation §13 step 7) landed before this screen, so §10's sample-source step and step 4 collapsed into one build.
+**Date:** 2026-12-07 · **Version:** v1.1 · **Status:** Implemented (frontend `features/nfl/`, 2026-11-17). Built directly against the live contract — the cut-over (foundation §13 step 7) landed before this screen, so §10's sample-source step and step 4 collapsed into one build.
+
+*v1.1 (2026-12-07, owner): no preseason. nflverse schedules carry no preseason games (`game_type` is REG, WC, DIV, CON or SB; [data dictionary](ff-data-etl-storage-spec-data-dictionary.md) A3), so the phase control offers Regular and Postseason only; v1.0's "all three phases carry real data" was wrong. §6 now matches the built contract (`schema.graphql` in the backend), which is authoritative (owner, 2026-12-07).*
 
 *Reconciled 2026-11-27 with ADR-0006 and ADR-0008 as revised in place (no run lock; every table upserted; past seasons version-checked; quarterly reconciliation): no change needed here.*
 **Companion to:** [`prds/feature-nfl-scores-and-schedule.md`](../prds/feature-nfl-scores-and-schedule.md) (the PRD this implements).
@@ -25,7 +27,7 @@
 
 | ID | Section | Decision |
 |---|---|---|
-| NS1 | §3 | **Default view: regular season, current week** (next upcoming week once the regular season ends; postseason once it starts). Preseason is shown only when picked — answers the PRD's open question "Should preseason be shown by default?"; the PRD row is marked answered in the same change |
+| NS1 | §3 | **Default view: regular season, current week** (next upcoming week once the regular season ends; postseason once it starts). Answered the PRD's open question "Should preseason be shown by default?"; the question no longer applies, because there is no preseason data (v1.1) |
 | NS2 | §4 | Game detail also shows **rest days and the division-game marker** — the PRD's first "Should have soon after", shipped in Phase 1 because the feed already carries both (`away_rest`/`home_rest`, `div_game`) and the cost is two rows in an existing panel |
 | NS3 | §5 | Byes come from `teams(season).byeWeek` (already in the Player explorer contract) — no separate query; the byes block derives client-side |
 
@@ -38,7 +40,7 @@
 ```
 /nfl
 ├─ View head: "NFL" + season subline
-├─ Controls: phase segmented control (Preseason · Regular · Postseason) · week select · ‹ Prev / Next ›
+├─ Controls: phase segmented control (Regular · Postseason) · week select · ‹ Prev / Next ›
 ├─ Game grid (one card per game)
 ├─ Byes block: "On bye — Week W (N teams)" with team chips
 └─ Footer note: freshness/convention text
@@ -50,7 +52,7 @@ Components live in `features/nfl/`, styles ported from the prototype.
 
 | Control | Behavior |
 |---|---|
-| **Phase** | Segmented control: Preseason / Regular / Postseason. All three phases carry real data (nflverse schedules include `game_type`); the prototype's "isn't in this sample" message disappears |
+| **Phase** | Segmented control: Regular / Postseason. nflverse schedules carry no preseason games, so there is no preseason phase (owner, 2026-12-07) |
 | **Week picker** | A select listing that phase's weeks, labelled with current/upcoming where applicable; ‹ Prev / Next › buttons, disabled at the bounds, crossing into the adjacent phase is **not** done (phase is explicit) |
 | **Defaults** | NS1: regular season, current week, computed from the schedule data (first week with an unplayed game; last week once the season ends) |
 
@@ -75,28 +77,30 @@ One addition; `teams(season)` is already defined in the Player explorer spec §9
 
 ```graphql
 type Query {
-  "Every game of a season, all phases, from the ETL schedules dataset."
+  "Every game of a season, all phases the source carries."
   games(season: Int!): [Game!]!
 }
 type Game {
   id: ID!            # nflverse game id
-  season: Int!  phase: String!  week: Int!        # phase: PRE / REG / POST
+  season: Int!  phase: String!  week: Int!        # phase: REG / POST
   kickoff: String!                                 # ISO instant; rendered Eastern
   homeTeam: String!  awayTeam: String!
-  homeScore: Int  awayScore: Int  overtime: Boolean  final: Boolean
+  homeScore: Int  awayScore: Int  overtime: Boolean!  final: Boolean!
   stadium: String  roof: String  surface: String
-  temperature: Int  wind: Int
+  temperatureF: Int  windMph: Int
   spreadLine: Float  totalLine: Float  favorite: String
   homeQb: String  awayQb: String  homeCoach: String  awayCoach: String
-  homeRestDays: Int  awayRestDays: Int  divisionGame: Boolean
+  homeRestDays: Int  awayRestDays: Int  divisionGame: Boolean!
 }
 ```
+
+This matches the built schema (`schema.graphql` in `runpure-ff-backend`); where they differ, the built schema is authoritative (owner, 2026-12-07).
 
 Fetched once per session for the season (TanStack Query); the Player explorer reads the same cached result for game results (card RESULT column) and next opponents — one fetch serves both screens.
 
 ## 7. States
 
-The foundation's seven states apply: loading = skeleton game cards; stale = freshness banner above the grid; error = what failed + retry. An empty phase/week combination (e.g. a bye-less preseason week structure) shows the game grid empty with the byes block only if real.
+The foundation's seven states apply: loading = skeleton game cards; stale = freshness banner above the grid; error = what failed + retry. An empty phase/week combination shows the game grid empty with the byes block only if real.
 
 ## 8. Accessibility
 
