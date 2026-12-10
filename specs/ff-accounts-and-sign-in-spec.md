@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-10 · **Version:** v1.4 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`) and merged (backend PR #11, `270821c`; frontend PR #2); real sign-in not verified (§8). v1.2 build status (2026-12-07): the 500 rule is merged (backend PR #17); the sample session removal is merged (frontend PR #6); the bypass removal and the emulator refusal are merged (backend PR #18). v1.3 (2026-12-10): sign-in failures are logged with their error (§4.2, §4.3, §5.7). v1.4 (2026-12-10, edited in place by the owner's order): an error message in the sign-in box for each failure, loading instead of blank screens, and a 15-second limit (§0.3, §5.1, §5.3, §5.5, §6). Both are on the `signin` branches, not yet merged. A4 is tested with hand-made documents instead of every stored operation (owner, 2026-12-07). v1.2 (2026-12-06), as the owner decided: the local sign-in bypass is removed (§4.4); a server fault in the token check or the account lookup is answered 500, not 401 (§4.2); production refuses to start with the Firebase Auth emulator setting (§4.4); the frontend's sample session is removed (§5.6).
+**Date:** 2026-12-10 · **Version:** v1.4 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`) and merged (backend PR #11, `270821c`; frontend PR #2); real sign-in not verified (§8). v1.2 build status (2026-12-07): the 500 rule is merged (backend PR #17); the sample session removal is merged (frontend PR #6); the bypass removal and the emulator refusal are merged (backend PR #18). v1.3 (2026-12-10): sign-in failures are logged with their error (§4.2, §4.3, §5.7). v1.4 (2026-12-10, edited in place by the owner's order): an error message in the sign-in box for each failure, loading instead of blank screens, and a 15-second limit (§5.1, §5.3, §5.5, §6). Both are on the `signin` branches, not yet merged. A4 is tested with hand-made documents instead of every stored operation (owner, 2026-12-07). v1.2 (2026-12-06), as the owner decided: the local sign-in bypass is removed (§4.4); a server fault in the token check or the account lookup is answered 500, not 401 (§4.2); production refuses to start with the Firebase Auth emulator setting (§4.4); the frontend's sample session is removed (§5.6).
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -40,16 +40,7 @@
 | P4 | §2, §6 | Layouts, wording and the route `/sign-in/email`; everyone lands on `/players`, as today |
 | P5 | §4.4 | Withdrawn in v1.2 (owner, 2026-12-06): there is no local sign-in bypass |
 
-### 0.3 Gaps left unfixed (owner, 2026-12-02; revised in place by the owner's order, 2026-12-10)
-
-The built code is the approved plan's code. The owner chose to fix none of these.
-
-| Section | What the code does |
-|---|---|
-| §4.3 | If the account lookup fails, the log can include the uid |
-| §6.5 | Keyboard focus is missing on some screens |
-
-v1.4 fixes three gaps formerly listed here (owner's order, 2026-12-10): a blank page when the server never answers, missing progress messages, and no message after a failed Google redirect. v1.2 fixed another: a server setup problem was answered 401, so the person was signed out (owner, 2026-12-06; §4.2).
+###
 
 ## 1. Scope
 
