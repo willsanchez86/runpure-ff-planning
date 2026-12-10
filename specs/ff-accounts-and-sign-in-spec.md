@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-06 · **Version:** v1.2 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`) and merged (backend PR #11, `270821c`; frontend PR #2); real sign-in not verified (§8). v1.2 build status (2026-12-07): the 500 rule is merged (backend PR #17); the sample session removal is merged (frontend PR #6); the bypass removal and the emulator refusal are on backend branch `planning-docs-tests-reconciliation` (`3517c53`), not yet merged. A4 is tested with hand-made documents instead of every stored operation (owner, 2026-12-07). v1.2 (2026-12-06), as the owner decided: the local sign-in bypass is removed (§4.4); a server fault in the token check or the account lookup is answered 500, not 401 (§4.2); production refuses to start with the Firebase Auth emulator setting (§4.4); the frontend's sample session is removed (§5.6).
+**Date:** 2026-12-10 · **Version:** v1.4 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`) and merged (backend PR #11, `270821c`; frontend PR #2); real sign-in not verified (§8). v1.2 build status (2026-12-07): the 500 rule is merged (backend PR #17); the sample session removal is merged (frontend PR #6); the bypass removal and the emulator refusal are merged (backend PR #18). v1.3 (2026-12-10): sign-in failures are logged with their error (§4.2, §4.3, §5.7). v1.4 (2026-12-10, edited in place by the owner's order): an error message in the sign-in box for each failure, loading instead of blank screens, and a 15-second limit (§5.1, §5.3, §5.5, §6). Both are on the `signin` branches, not yet merged. A4 is tested with hand-made documents instead of every stored operation (owner, 2026-12-07). v1.2 (2026-12-06), as the owner decided: the local sign-in bypass is removed (§4.4); a server fault in the token check or the account lookup is answered 500, not 401 (§4.2); production refuses to start with the Firebase Auth emulator setting (§4.4); the frontend's sample session is removed (§5.6).
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -26,6 +26,8 @@
 | Owner, 2026-12-02 | Email link: the email is never in the link. The same browser finishes automatically from the saved email; otherwise a screen asks for the email |
 | Owner, 2026-12-02 | The sign-in button is disabled and shows visible progress while the backend works |
 | Owner, 2026-12-02 | Role-based permissions deferred until before deployment; `is_operator` is not used by this work, so the column stays, always `false` (§3.2) |
+| Owner, 2026-12-03 and 2026-12-10 | Sign-in failures are logged with the error's own message, so they can be found and reproduced, in production too. Never logged: a token, a credential, or a database error's text, which can quote the uid (§4.2, §4.3, §5.7) |
+| Owner, 2026-12-03, decided 2026-12-10 | "An error alert like toast or other standard best practice design for feedback should be implemented. The loading should've been implemeneted during onging request as well." Decided: the message shows inside the sign-in box; the wording in §6, from FirebaseUI's and Auth0's messages and published error-message guidance; the account check and `signIn` give up after 15 seconds (§5.3) |
 | Owner, 2026-12-06 | No local sign-in bypass: `AUTH_MODE=disabled` and the `local-dev` user are removed. A server fault in the token check is answered 500, not 401. Production refuses to start with `FIREBASE_AUTH_EMULATOR_HOST` set (§4.2, §4.4) |
 
 ### 0.2 Details approved with this spec (owner, 2026-12-02)
@@ -38,18 +40,7 @@
 | P4 | §2, §6 | Layouts, wording and the route `/sign-in/email`; everyone lands on `/players`, as today |
 | P5 | §4.4 | Withdrawn in v1.2 (owner, 2026-12-06): there is no local sign-in bypass |
 
-### 0.3 Gaps left unfixed (owner, 2026-12-02)
-
-The built code is the approved plan's code. The owner chose to fix none of these.
-
-| Section | What the code does |
-|---|---|
-| §2, §6.4 | If the server never answers, the page stays blank. Reloading offline with an expired sign-in can do the same |
-| §4.3 | If the account lookup fails, the log can include the uid |
-| §6.5 | Keyboard focus and progress messages are missing on some screens |
-| §6.1 | A failed Google redirect shows no message |
-
-v1.2 fixes a gap formerly listed here: a server setup problem was answered 401, so the person was signed out (owner, 2026-12-06; §4.2).
+###
 
 ## 1. Scope
 
@@ -177,6 +168,7 @@ type Mutation {
 - A gate before execution refuses a request with no account unless its operation is a mutation whose **only** top-level field is `signIn`. The gate reads the parsed operation, not its name. This is default-deny: a new operation is refused unless it's `signIn`.
 - Resolvers get the account through `viewer(ctx)`, which refuses when there is none. Only `signIn` reads the identity.
 - `me` is unchanged. Without an account it is refused, not null.
+- Every 401 is logged as a warning: a missing header with the request's method and path; a refused Firebase token with Firebase's own message, which says why and never quotes the token; a refused local test token.
 
 ### 4.3 `signIn` service
 
@@ -188,7 +180,7 @@ One transaction:
 
 - `signed_in_at` is the token's `auth_time`, in seconds, stored as UTC. It is not the time of the call.
 - All values are bound parameters.
-- Logged: the operation name and outcome only, never the token or the uid. A failure answers HTTP 500 with the code `SIGN_IN_FAILED`, and logs only the database error number.
+- A failure answers HTTP 500 with the code `SIGN_IN_FAILED` and logs the database error number only: the error's text can quote the uid.
 
 ### 4.4 Other backend changes
 
@@ -205,7 +197,7 @@ One transaction:
 
 | State | Shown |
 |---|---|
-| Checking | Nothing, as today |
+| Checking | "Loading…" with a spinner |
 | Signed out | Sign-in screen |
 | Registering (Firebase done, backend call running) | "Signing in…" (§6.1, §6.3) |
 | Ready | The app |
@@ -224,6 +216,8 @@ One transaction:
 
 Retried: network errors, timeouts and 5xx. Not retried: 401 and other 4xx. At most 3 retries, after 1, 2 and 4 seconds. Only one `signIn` runs at a time per tab. "Try again" starts a new round.
 
+`signIn` and the account check (`me`) each give up after 15 seconds. `me` is retried once, then §6.4 "Can't check" shows.
+
 ### 5.4 Sign-in methods
 
 - **Google:** pop-up. If the pop-up is blocked, redirect (foundation spec §5). Closing the pop-up is not an error. *To check in the build:* some browsers block third-party storage, so the redirect may need the sign-in domain to match the app's domain.
@@ -233,13 +227,17 @@ Retried: network errors, timeouts and 5xx. Not retried: 401 and other 4xx. At mo
 ### 5.5 Clearing data
 
 - Cached data is cleared whenever the Firebase user changes or ends, not only on the Sign out button (ADR-0001).
-- Any 401 from the API signs out and goes to `/sign-in` (foundation spec §5; not built today).
+- Any 401 from the API signs out and goes to `/sign-in`, which says why (§6.1).
 - A 403 `ACCOUNT_REQUIRED` at any time shows §6.4.
 - `GqlError` gains the HTTP status and the error code.
 
 ### 5.6 Missing Firebase settings (v1.2)
 
 There is no sample session (owner, 2026-12-06). Without the four Firebase settings, the sign-in screen says the build is missing its Firebase settings and offers no way to sign in.
+
+### 5.7 Failures in the browser console (v1.3)
+
+Each failure is written to the browser console with the error itself: Google sign-in (a closed popup is not a failure), sending or opening the email link, recording the sign-in and each retry of it, Try again, and an API request that fails (its operation, status, error code and whether a token was sent) or gets no answer. A blocked popup and a sign-out after a 401 are warnings. Nothing is sent anywhere.
 
 ## 6. Screens
 
@@ -261,14 +259,23 @@ Reuses the existing sign-in panel, buttons, error box and status panel styles an
 ```
 
 - Both buttons and the field are disabled while one method is working. The one in use shows the spinner. The footer's "invite only" line is removed.
-- Email checked before sending: "Enter a valid email address."
+- Email checked before sending: "Enter an email address in the correct format, like name@example.com"
+- Every message shows inside the sign-in box (`role="alert"`) until the next attempt. Firebase's own text and the error codes go to the browser console only (§5.7).
 
 | Problem | Message |
 |---|---|
-| Google sign-in failed | "Google sign-in didn't finish. Try again." |
-| Email couldn't be sent | "We couldn't send the link. Try again." |
-| Daily email limit reached | "We can't send more sign-in emails right now. Use Google, or try again tomorrow." |
-| No connection | "Can't connect. Check your internet and try again." |
+| Google pop-up closed or replaced by you (`auth/popup-closed-by-user`, `auth/cancelled-popup-request`) | None |
+| Google pop-up blocked (`auth/popup-blocked`) | None: it switches to a redirect |
+| Google sign-in failed for another reason, including after a redirect | "Google sign-in didn't finish. Try again." |
+| Email couldn't be sent, for a reason with no message of its own | "We couldn't send the link. Try again." |
+| No connection (`auth/network-request-failed`) | "Can't connect. Check your internet connection and try again." |
+| Too many attempts (`auth/too-many-requests`) | "Too many sign-in attempts. Wait a few minutes, then try again." |
+| Daily email limit reached (`auth/quota-exceeded`) | "We can't send more sign-in emails right now. Use Google, or try again tomorrow." |
+| Account disabled in the Firebase console (`auth/user-disabled`) | "This account has been disabled." |
+| Browser blocks storage or cookies (`auth/web-storage-unsupported`) | "This browser is blocking sign-in. Allow cookies for this site, or use another browser." |
+| Setup problem (`auth/unauthorized-domain`, `auth/operation-not-allowed`, `auth/internal-error`) | "Something went wrong on our side. Try again later." |
+| The API refused a new sign-in (401) | "We couldn't sign you in. Try again." |
+| The API refused someone already signed in (401) | "Your session has ended. Sign in again." |
 
 ### 6.2 Link sent (same panel)
 
@@ -287,9 +294,11 @@ Reuses the existing sign-in panel, buttons, error box and status panel styles an
 |---|---|
 | Same browser | "◌ Signing in…", then the app. No click |
 | Different device or browser, or no saved email | "Confirm your email": field, "Sign in" button, "Enter the email address the link was sent to." |
-| Email doesn't match | "That isn't the email this link was sent to." The field stays |
-| Link old, used or broken | "This link has expired or was already used." Button: "Get a new link" → `/sign-in` |
-| No connection | "Can't connect…" with "Try again" |
+| Email doesn't match | "That email doesn't match the sign-in link. Enter the email the link was sent to." The field stays |
+| Link old, used or broken | "This sign-in link has expired or was already used. Send yourself a new one." Button: "Get a new link" → `/sign-in` |
+| No connection | "Can't connect. Check your internet connection and try again." with "Try again" |
+| Another Firebase failure with its own message (§6.1) | That message; the field stays |
+| The API refused the sign-in (401) | Goes to `/sign-in`, which says why |
 | Already signed in | Goes to the app |
 
 ### 6.4 After sign-in fails to finish
@@ -297,7 +306,7 @@ Reuses the existing sign-in panel, buttons, error box and status panel styles an
 | Screen | Text | Buttons |
 |---|---|---|
 | No account | "Your account isn't set up yet" / "You're signed in, but we couldn't finish creating your account. No data is shown until it's done." | Try again (with spinner), Sign out |
-| Can't check | "Couldn't check your account" / "The app can't reach the server." | Try again, Sign out |
+| Can't check | "Couldn't check your account" / the reason: "Can't connect. Check your internet connection and try again." (no answer, or none within 15 seconds), "Something went wrong on our side. Try again later." (5xx) or "Too many requests. Wait a minute, then try again." (429) | Try again, Sign out |
 
 ### 6.5 Accessibility and layout
 
