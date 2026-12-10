@@ -2,7 +2,7 @@
 
 **How a person signs in, how their account is created on first sign-in, how sign-ins are recorded, and the screens for it, across `runpure-ff-backend` and `runpure-ff-frontend`.**
 
-**Date:** 2026-12-06 · **Version:** v1.2 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`) and merged (backend PR #11, `270821c`; frontend PR #2); real sign-in not verified (§8). v1.2 build status (2026-12-07): the 500 rule is merged (backend PR #17); the sample session removal is merged (frontend PR #6); the bypass removal and the emulator refusal are on backend branch `planning-docs-tests-reconciliation` (`3517c53`), not yet merged. A4 is tested with hand-made documents instead of every stored operation (owner, 2026-12-07). v1.2 (2026-12-06), as the owner decided: the local sign-in bypass is removed (§4.4); a server fault in the token check or the account lookup is answered 500, not 401 (§4.2); production refuses to start with the Firebase Auth emulator setting (§4.4); the frontend's sample session is removed (§5.6).
+**Date:** 2026-12-10 · **Version:** v1.3 · **Status:** Approved (owner, 2026-12-02), with its [implementation plan](ff-accounts-and-sign-in-spec-implementation-plan.md). Built 2026-12-02 on the `auth` branches (backend `c83824c`, frontend `36b71eb`) and merged (backend PR #11, `270821c`; frontend PR #2); real sign-in not verified (§8). v1.2 build status (2026-12-07): the 500 rule is merged (backend PR #17); the sample session removal is merged (frontend PR #6); the bypass removal and the emulator refusal are merged (backend PR #18). v1.3 (2026-12-10): sign-in failures are logged with their error (§4.2, §4.3, §5.7), on the `sign-in-logs` branches, not yet merged. A4 is tested with hand-made documents instead of every stored operation (owner, 2026-12-07). v1.2 (2026-12-06), as the owner decided: the local sign-in bypass is removed (§4.4); a server fault in the token check or the account lookup is answered 500, not 401 (§4.2); production refuses to start with the Firebase Auth emulator setting (§4.4); the frontend's sample session is removed (§5.6).
 **Requirements:** tracker F03 Application Foundation ([Overview](../prds/00-overview.md)) has no PRD of its own. The requirements are [system design](../design/system-design.md) §3 rows 1–3 and the ADRs in §0.1.
 **Builds on:** [`ff-frontend-foundation-spec.md`](ff-frontend-foundation-spec.md) §2, §5 and §6; [`ff-platform-integration-spec.md`](ff-platform-integration-spec.md) §2.
 **Code inspected:** backend `7522d79`, frontend `6cd2e23` (2026-12-02).
@@ -26,6 +26,7 @@
 | Owner, 2026-12-02 | Email link: the email is never in the link. The same browser finishes automatically from the saved email; otherwise a screen asks for the email |
 | Owner, 2026-12-02 | The sign-in button is disabled and shows visible progress while the backend works |
 | Owner, 2026-12-02 | Role-based permissions deferred until before deployment; `is_operator` is not used by this work, so the column stays, always `false` (§3.2) |
+| Owner, 2026-12-03 and 2026-12-10 | Sign-in failures are logged with the error's own message, so they can be found and reproduced, in production too. Never logged: a token, a credential, or a database error's text, which can quote the uid (§4.2, §4.3, §5.7) |
 | Owner, 2026-12-06 | No local sign-in bypass: `AUTH_MODE=disabled` and the `local-dev` user are removed. A server fault in the token check is answered 500, not 401. Production refuses to start with `FIREBASE_AUTH_EMULATOR_HOST` set (§4.2, §4.4) |
 
 ### 0.2 Details approved with this spec (owner, 2026-12-02)
@@ -177,6 +178,7 @@ type Mutation {
 - A gate before execution refuses a request with no account unless its operation is a mutation whose **only** top-level field is `signIn`. The gate reads the parsed operation, not its name. This is default-deny: a new operation is refused unless it's `signIn`.
 - Resolvers get the account through `viewer(ctx)`, which refuses when there is none. Only `signIn` reads the identity.
 - `me` is unchanged. Without an account it is refused, not null.
+- Every 401 is logged as a warning: a missing header with the request's method and path; a refused Firebase token with Firebase's own message, which says why and never quotes the token; a refused local test token.
 
 ### 4.3 `signIn` service
 
@@ -188,7 +190,7 @@ One transaction:
 
 - `signed_in_at` is the token's `auth_time`, in seconds, stored as UTC. It is not the time of the call.
 - All values are bound parameters.
-- Logged: the operation name and outcome only, never the token or the uid. A failure answers HTTP 500 with the code `SIGN_IN_FAILED`, and logs only the database error number.
+- A failure answers HTTP 500 with the code `SIGN_IN_FAILED` and logs the database error number only: the error's text can quote the uid.
 
 ### 4.4 Other backend changes
 
@@ -240,6 +242,10 @@ Retried: network errors, timeouts and 5xx. Not retried: 401 and other 4xx. At mo
 ### 5.6 Missing Firebase settings (v1.2)
 
 There is no sample session (owner, 2026-12-06). Without the four Firebase settings, the sign-in screen says the build is missing its Firebase settings and offers no way to sign in.
+
+### 5.7 Failures in the browser console (v1.3)
+
+Each failure is written to the browser console with the error itself: Google sign-in (a closed popup is not a failure), sending or opening the email link, recording the sign-in and each retry of it, Try again, and an API request that fails (its operation, status, error code and whether a token was sent) or gets no answer. A blocked popup and a sign-out after a 401 are warnings. Nothing is sent anywhere.
 
 ## 6. Screens
 
